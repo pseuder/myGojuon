@@ -306,7 +306,12 @@
             : `calc(${100 - songStore.leftWidth}% - 4px)`,
         }"
       >
-        <div lang="ja" :style="{ fontSize: `${lyricFontSize}px` }">
+        <!-- data-nosnippet：避免 Google 把逐字的假名/原文/羅馬拼音碎片當成搜尋摘要 -->
+        <div
+          lang="ja"
+          data-nosnippet
+          :style="{ fontSize: `${lyricFontSize}px` }"
+        >
           <div
             v-for="(line, index) in processedLyrics"
             :key="index"
