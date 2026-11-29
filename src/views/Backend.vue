@@ -559,6 +559,8 @@ const viewTabs = [
   },
   { name: "v_contact_logs", label: "聯絡紀錄" },
   { name: "v_special_activity_logs", label: "特殊活動紀錄" },
+  { name: "v_play_kana_activity_logs", label: "假名遊戲紀錄" },
+  { name: "v_play_word_activity_logs", label: "單字遊戲紀錄" },
   { name: "v_user_vocab_progress", label: "單字學習進度" },
 ];
 
