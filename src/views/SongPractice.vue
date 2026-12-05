@@ -838,19 +838,24 @@ watch(
         ? new URL(video.thumbnail_url, window.location.origin).href
         : undefined
       : songThumbnailUrl(video);
-    const videoObject = {
-      "@type": "VideoObject",
-      name: `${video.name} - ${video.artists}`,
-      description: video.remark || `${video.name} - ${video.artists}`,
-      ...(isCustom
-        ? {
-            contentUrl: new URL(video.video_url || "", window.location.origin)
-              .href,
-          }
-        : { embedUrl: `https://www.youtube.com/embed/${video.source_id}` }),
-      thumbnailUrl: imageUrl,
-      uploadDate: `${video.update_time}`.replace(" ", "T") + "+08:00",
-    };
+    // Google 的 VideoObject 必填 thumbnailUrl：自訂影片沒填縮圖時就不宣告影片，避免結構化資料錯誤
+    const videoObject = !imageUrl
+      ? undefined
+      : {
+          "@type": "VideoObject",
+          name: `${video.name} - ${video.artists}`,
+          description: video.remark || `${video.name} - ${video.artists}`,
+          ...(isCustom
+            ? {
+                contentUrl: new URL(
+                  video.video_url || "",
+                  window.location.origin,
+                ).href,
+              }
+            : { embedUrl: `https://www.youtube.com/embed/${video.source_id}` }),
+          thumbnailUrl: imageUrl,
+          uploadDate: `${video.update_time}`.replace(" ", "T") + "+08:00",
+        };
 
     // 使用 @graph 同時宣告 LearningResource 與 MusicRecording
     script.textContent = JSON.stringify({
@@ -987,7 +992,12 @@ const currentVideoIndexInArtistList = computed(() => {
 // 牽涉自訂影片時，要等歌曲資料（影片網址）載入後再換片或重建播放器
 const switchToSong = (song) => {
   let handled = false;
-  if (player && !player.isHtml5 && !isCustomSong(song) && player.loadVideoById) {
+  if (
+    player &&
+    !player.isHtml5 &&
+    !isCustomSong(song) &&
+    player.loadVideoById
+  ) {
     player.loadVideoById(song.source_id);
     player.setPlaybackRate(songStore.playbackRate);
     handled = true;
