@@ -645,6 +645,12 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from "vue";
 import {
+  createHtml5Player,
+  isCustomSong,
+  songThumbnailUrl,
+  PLAYER_STATE,
+} from "@/utils/videoSource.js";
+import {
   VideoPause,
   VideoPlay,
   Right,
@@ -826,12 +832,23 @@ watch(
       : undefined;
 
     // 抽離共用的 VideoObject 結構
+    const isCustom = isCustomSong(video);
+    const imageUrl = isCustom
+      ? video.thumbnail_url
+        ? new URL(video.thumbnail_url, window.location.origin).href
+        : undefined
+      : songThumbnailUrl(video);
     const videoObject = {
       "@type": "VideoObject",
       name: `${video.name} - ${video.artists}`,
       description: video.remark || `${video.name} - ${video.artists}`,
-      embedUrl: `https://www.youtube.com/embed/${video.source_id}`,
-      thumbnailUrl: `https://i.ytimg.com/vi/${video.source_id}/hqdefault.jpg`,
+      ...(isCustom
+        ? {
+            contentUrl: new URL(video.video_url || "", window.location.origin)
+              .href,
+          }
+        : { embedUrl: `https://www.youtube.com/embed/${video.source_id}` }),
+      thumbnailUrl: imageUrl,
       uploadDate: `${video.update_time}`.replace(" ", "T") + "+08:00",
     };
 
@@ -845,7 +862,7 @@ watch(
           teaches: "日文歌曲歌詞、漢字讀音、假名",
           educationalLevel: "beginner",
           url: window.location.origin + window.location.pathname,
-          image: `https://i.ytimg.com/vi/${video.source_id}/hqdefault.jpg`,
+          image: imageUrl,
           byArtist: byArtistData,
           genre: ["J-Pop"],
           lyrics:
@@ -857,7 +874,7 @@ watch(
           name: video.name,
           byArtist: byArtistData,
           url: window.location.origin + window.location.pathname,
-          image: `https://i.ytimg.com/vi/${video.source_id}/hqdefault.jpg`,
+          image: imageUrl,
           video: videoObject,
           // MusicRecording 建議透過 recordingOf (MusicComposition) 來關聯歌詞
           recordingOf: {
@@ -966,6 +983,33 @@ const currentVideoIndexInArtistList = computed(() => {
   return playlist.value.findIndex((v) => v.source_id === videoId.value);
 });
 
+// 換歌：YouTube → YouTube 直接在現有播放器換片（保留自動播放權限，避免背景/行動裝置被封鎖）；
+// 牽涉自訂影片時，要等歌曲資料（影片網址）載入後再換片或重建播放器
+const switchToSong = (song) => {
+  let handled = false;
+  if (player && !player.isHtml5 && !isCustomSong(song) && player.loadVideoById) {
+    player.loadVideoById(song.source_id);
+    player.setPlaybackRate(songStore.playbackRate);
+    handled = true;
+  }
+
+  // 標記為自動換歌，讓 watcher 跳過 initializePlayer()
+  isAutoNavigating.value = true;
+
+  // 更新網址（保留瀏覽歷史）並更新歌詞資料
+  router.push(buildSongPath(song.source_id));
+  loadSongWithLyricsReset(song.source_id).then(() => {
+    if (handled || videoData.value?.source_id !== song.source_id) return;
+    if (player?.isHtml5 && isCustomSong(videoData.value)) {
+      // 沿用同一個 <video> 換片
+      player.loadVideoUrl(videoData.value.video_url);
+      player.setPlaybackRate(songStore.playbackRate);
+    } else {
+      initializePlayer();
+    }
+  });
+};
+
 const playNextSong = () => {
   // 單曲循環：直接重播當前歌曲
   if (isLoopingSong.value) {
@@ -998,18 +1042,7 @@ const playNextSong = () => {
     // 記錄當前歌曲到歷史，供「上一首」回溯
     playHistory.value.push(videoId.value);
 
-    // 直接在現有播放器中換片，保留自動播放權限（避免背景/行動裝置被封鎖）
-    if (player && player.loadVideoById) {
-      player.loadVideoById(nextSong.source_id);
-      player.setPlaybackRate(songStore.playbackRate);
-    }
-
-    // 標記為自動換歌，讓 watcher 跳過 initializePlayer()
-    isAutoNavigating.value = true;
-
-    // 更新網址（保留瀏覽歷史）並更新歌詞資料
-    router.push(buildSongPath(nextSong.source_id));
-    loadSongWithLyricsReset(nextSong.source_id);
+    switchToSong(nextSong);
   } else {
     if (player && player.seekTo) player.seekTo(0);
   }
@@ -1027,13 +1060,7 @@ const goToPreviousSong = () => {
     ElMessage.warning(t("previous_song") + ": 找不到歌曲");
     return;
   }
-  if (player && player.loadVideoById) {
-    player.loadVideoById(prevSong.source_id);
-    player.setPlaybackRate(songStore.playbackRate);
-  }
-  isAutoNavigating.value = true;
-  router.push(buildSongPath(prevSong.source_id));
-  loadSongWithLyricsReset(prevSong.source_id);
+  switchToSong(prevSong);
   if (songStore.playMode === "shuffle") {
     computeShuffleNextIndex();
   }
@@ -1064,13 +1091,7 @@ const navigateToSong = (song) => {
   // 記錄當前歌曲到歷史，供「上一首」回溯
   playHistory.value.push(videoId.value);
   // ElMessage.info(`${t("play_next_song")}: ${song.name}`);
-  if (player && player.loadVideoById) {
-    player.loadVideoById(song.source_id);
-    player.setPlaybackRate(songStore.playbackRate);
-  }
-  isAutoNavigating.value = true;
-  router.push(buildSongPath(song.source_id));
-  loadSongWithLyricsReset(song.source_id);
+  switchToSong(song);
   isPlaylistDrawerOpen.value = false;
 };
 
@@ -1451,7 +1472,46 @@ const skipForward = () => {
 };
 
 /*-- YouTube Player 初始化 --*/
+const playerEvents = {
+  onReady: (event) => {
+    if (lyricIntervalId) clearInterval(lyricIntervalId);
+    lyricIntervalId = setInterval(updateCurrentLyric, 100);
+    event.target.setPlaybackRate(songStore.playbackRate);
+  },
+  onStateChange: (event) => {
+    isPlaying.value = event.data === PLAYER_STATE.PLAYING;
+    if (event.data === PLAYER_STATE.ENDED) {
+      playNextSong();
+    }
+  },
+};
+
 const initializePlayer = () => {
+  // 自訂影片：用 <video> 播放自己 server 上的影片
+  if (isCustomSong(videoData.value)) {
+    if (!playerRef.value) return;
+    if (lyricIntervalId) {
+      clearInterval(lyricIntervalId);
+      lyricIntervalId = null;
+    }
+    if (player) {
+      player.destroy();
+      player = null;
+    }
+    player = createHtml5Player(playerRef.value, {
+      src: videoData.value.video_url,
+      autoplay: true,
+      events: {
+        ...playerEvents,
+        onError: (event) => {
+          console.error("Video Player Error:", event.data);
+          ElMessage.error(`播放器錯誤: ${event.data}`);
+        },
+      },
+    });
+    return;
+  }
+
   if (
     typeof window.YT === "undefined" ||
     typeof window.YT.Player === "undefined"
@@ -1476,17 +1536,7 @@ const initializePlayer = () => {
     width: "100%",
     playerVars: { autoplay: 1, playsinline: 1 },
     events: {
-      onReady: (event) => {
-        if (lyricIntervalId) clearInterval(lyricIntervalId);
-        lyricIntervalId = setInterval(updateCurrentLyric, 100);
-        event.target.setPlaybackRate(songStore.playbackRate);
-      },
-      onStateChange: (event) => {
-        isPlaying.value = event.data === window.YT.PlayerState.PLAYING;
-        if (event.data === window.YT.PlayerState.ENDED) {
-          playNextSong();
-        }
-      },
+      ...playerEvents,
       onError: (event) => {
         console.error("YouTube Player Error:", event.data);
         ElMessage.error(`播放器錯誤: ${event.data}`);
@@ -1782,12 +1832,13 @@ onMounted(async () => {
   );
   updatePlayerFloating();
 
-  // 初始化 YouTube Player
-  window.onYouTubeIframeAPIReady = () => {
+  // 初始化播放器（自訂影片不需要等 YouTube API）
+  if (isCustomSong(videoData.value) || (window.YT && window.YT.Player)) {
     initializePlayer();
-  };
-  if (window.YT && window.YT.Player) {
-    initializePlayer();
+  } else {
+    window.onYouTubeIframeAPIReady = () => {
+      initializePlayer();
+    };
   }
 
   isLoading.value = false;

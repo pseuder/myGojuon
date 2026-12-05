@@ -50,9 +50,35 @@
         >
           <Teleport :to="drawerPanelHost" :disabled="!teleportToDrawer">
             <div class="flex flex-col gap-2">
+              <!-- 影片來源 -->
+              <div class="flex items-center gap-2">
+                <el-radio-group
+                  v-model="sourceType"
+                  size="small"
+                  @change="handleSourceTypeChange"
+                >
+                  <el-radio-button value="">YouTube</el-radio-button>
+                  <el-radio-button value="custom">自訂影片</el-radio-button>
+                </el-radio-group>
+                <span
+                  v-if="sourceType === 'custom'"
+                  class="truncate text-xs text-gray-500"
+                  :title="videoId"
+                  >ID：{{ videoId || "發布後自動產生" }}</span
+                >
+              </div>
+
               <!-- 影片資訊區 -->
               <div class="flex">
                 <el-input
+                  v-if="sourceType === 'custom'"
+                  v-model="videoUrl"
+                  class="w-full"
+                  placeholder="輸入影片網址（例如 https://mygojuon.com/videos/xxx.mp4）"
+                  @keyup.enter="handleReloadYT"
+                />
+                <el-input
+                  v-else
                   v-model="videoId"
                   class="w-full"
                   placeholder="輸入YT ID"
@@ -60,7 +86,10 @@
                 <el-button type="primary" plain @click="handleReloadYT"
                   >載入</el-button
                 >
-                <el-button type="primary" @click="openSearchDialog"
+                <el-button
+                  v-if="sourceType !== 'custom'"
+                  type="primary"
+                  @click="openSearchDialog"
                   >搜尋</el-button
                 >
                 <el-button
@@ -72,6 +101,13 @@
                 <el-button type="info" @click="handleGoToPractice"
                   >GO</el-button
                 >
+              </div>
+              <div v-if="sourceType === 'custom'" class="flex gap-2">
+                <el-input
+                  v-model="thumbnailUrl"
+                  class="w-full"
+                  placeholder="縮圖網址（選填，列表與分享預覽用）"
+                />
               </div>
               <div class="flex gap-2">
                 <el-input
@@ -822,6 +858,11 @@ import {
   gifUrl,
   gifSize,
 } from "@/utils/lyricGifs.js";
+import {
+  createHtml5Player,
+  isCustomSourceId,
+  PLAYER_STATE,
+} from "@/utils/videoSource.js";
 const MYAPI = useApi();
 
 import { useRoute } from "vue-router";
@@ -833,6 +874,11 @@ const isDirty = ref(false);
 // 影片資訊
 // ============================================================
 const videoId = ref("");
+// "" = YouTube（videoId 即 YT ID）；"custom" = 自訂影片（videoUrl 為影片網址，videoId 由後端產生）
+const sourceType = ref("");
+const videoUrl = ref("");
+const thumbnailUrl = ref("");
+const isCustomSource = computed(() => sourceType.value === "custom");
 const videoTitle = ref("");
 const videoChannel = ref("");
 const tag = ref("");
@@ -906,8 +952,12 @@ let playerGen = 0;
 
 const snapshotPlayer = () => {
   if (!player?.getCurrentTime) return null;
+  // 播放器種類跟目前來源不同（剛切換 YouTube / 自訂）就不還原
+  if (!!player.isHtml5 !== isCustomSource.value) return null;
   return {
-    videoId: player.getVideoData?.()?.video_id || videoId.value,
+    videoId: player.isHtml5
+      ? videoUrl.value
+      : player.getVideoData?.()?.video_id || videoId.value,
     time: player.getCurrentTime(),
     playing: isPlaying.value,
   };
@@ -935,9 +985,40 @@ const rebuildPlayer = async () => {
   await initializePlayer(snap, gen);
 };
 
+const onPlayerStateChange = (event) => {
+  isPlaying.value = event.data === PLAYER_STATE.PLAYING;
+  if (event.data === PLAYER_STATE.ENDED) {
+    event.target.seekTo(0);
+    event.target.playVideo();
+  }
+};
+
+const initializeHtml5Player = (snap) => {
+  player = createHtml5Player(playerRef.value, {
+    src: videoUrl.value,
+    events: {
+      onReady: (event) => {
+        event.target.setPlaybackRate(playbackRate.value);
+        window.player = event.target;
+        if (snap) {
+          event.target.seekTo(snap.time);
+          if (snap.playing) event.target.playVideo();
+        }
+      },
+      onStateChange: onPlayerStateChange,
+      onError: () => ElMessage.error("影片載入失敗，請確認網址是否正確"),
+    },
+  });
+};
+
 const initializePlayer = async (snap = null, gen = playerGen) => {
+  if (isCustomSource.value) {
+    if (gen !== playerGen || !playerRef.value) return;
+    initializeHtml5Player(snap);
+    return;
+  }
   await loadYouTubeAPI();
-  if (gen !== playerGen || !playerRef.value) return;
+  if (gen !== playerGen || !playerRef.value || isCustomSource.value) return;
   player = new YT.Player(playerRef.value, {
     videoId: snap?.videoId || videoId.value,
     height: "100%",
@@ -953,27 +1034,45 @@ const initializePlayer = async (snap = null, gen = playerGen) => {
           else event.target.pauseVideo();
         } else if (videoId.value) handleReloadYT();
       },
-      onStateChange: (event) => {
-        isPlaying.value = event.data === YT.PlayerState.PLAYING;
-        if (event.data === YT.PlayerState.ENDED) {
-          event.target.seekTo(0);
-          event.target.playVideo();
-        }
-      },
+      onStateChange: onPlayerStateChange,
     },
   });
 };
 
 const handleReloadYT = () => {
+  if (isCustomSource.value) {
+    if (!videoUrl.value.trim()) return;
+    videoUrl.value = videoUrl.value.trim();
+    if (player?.isHtml5) player.loadVideoUrl(videoUrl.value);
+    else rebuildPlayer();
+    return;
+  }
   if (!videoId.value) return;
-  if (player) {
+  if (player?.loadVideoById) {
     player.loadVideoById(videoId.value);
     player.playVideo();
+  } else {
+    rebuildPlayer();
   }
 };
 
+// 切換 YouTube / 自訂影片：換掉播放器，ID 交給各自來源決定
+const handleSourceTypeChange = () => {
+  if (isCustomSource.value) {
+    // 自訂影片的 ID 由後端產生；切過來時清掉 YT ID，避免誤把 YT 歌曲改成自訂
+    if (videoId.value && !isCustomSourceId(videoId.value))
+      videoId.value = "";
+  } else if (isCustomSourceId(videoId.value)) {
+    videoId.value = "";
+  }
+  rebuildPlayer().catch((error) => console.error("切換播放器失敗:", error));
+};
+
 const handleGoToPractice = () => {
-  if (!videoId.value) return ElMessage.error("請先載入影片");
+  if (!videoId.value)
+    return ElMessage.error(
+      isCustomSource.value ? "自訂影片請先發布" : "請先載入影片",
+    );
   window.open(`/SongPractice/${videoId.value}`, "_blank");
 };
 
@@ -1799,7 +1898,9 @@ const handleCopyHiragana = () => {
 // 發布 / 儲存歌曲
 // ============================================================
 const handlePublishSong = async () => {
-  if (!videoId.value) return ElMessage.error("請先載入影片");
+  if (isCustomSource.value) {
+    if (!videoUrl.value.trim()) return ElMessage.error("請先輸入影片網址");
+  } else if (!videoId.value) return ElMessage.error("請先載入影片");
   if (allLyrics.value.length === 0) return ElMessage.error("請先添加歌詞");
 
   try {
@@ -1810,6 +1911,9 @@ const handlePublishSong = async () => {
     });
 
     formData.value.source_id = videoId.value;
+    formData.value.source_type = sourceType.value;
+    formData.value.video_url = isCustomSource.value ? videoUrl.value.trim() : "";
+    formData.value.thumbnail_url = thumbnailUrl.value.trim();
     formData.value.name = videoTitle.value;
     formData.value.artist = videoChannel.value;
     formData.value.tags = tag.value;
@@ -1831,6 +1935,12 @@ const saveVideo = async () => {
     const res = await MYAPI.post("/upsert_song", payload);
     if (res["status"] === "success") {
       ElMessage.success("歌曲發布成功");
+      // 新的自訂影片由後端產生 ID，記下來讓之後再發布是更新同一首
+      if (res.data?.source_id) {
+        videoId.value = res.data.source_id;
+        formData.value.source_id = res.data.source_id;
+      }
+      await nextTick();
       isDirty.value = false;
       // 若是新歌手，重新取得名單讓下拉選單同步
       fetchArtistList();
@@ -1855,7 +1965,16 @@ const loadVideoFromApi = async (videoIdParam) => {
     const response = await MYAPI.get(`/get_song/${videoIdParam}`);
     if (response.status === "success" && response.data) {
       const data = response.data;
+      const prevSourceType = sourceType.value;
       videoId.value = data.source_id || "";
+      sourceType.value = data.source_type === "custom" ? "custom" : "";
+      videoUrl.value = data.video_url || "";
+      thumbnailUrl.value = data.thumbnail_url || "";
+      if (isCustomSource.value || prevSourceType !== sourceType.value) {
+        rebuildPlayer().catch((error) =>
+          console.error("載入影片播放器失敗:", error),
+        );
+      }
       videoTitle.value = data.name || "";
       videoChannel.value = data.artists || "";
       tag.value = data.tags || "";
@@ -1983,7 +2102,7 @@ const beforeUnloadHandler = (event) => {
 // Watch
 // ============================================================
 watch(
-  [videoId, videoTitle, videoChannel, tag],
+  [videoId, videoTitle, videoChannel, tag, sourceType, videoUrl, thumbnailUrl],
   () => {
     isDirty.value = true;
   },

@@ -8,7 +8,7 @@
         class="mb-2 block w-full"
       >
         <img
-          :src="'https://i.ytimg.com/vi/' + video.source_id + '/hqdefault.jpg'"
+          :src="songThumbnailUrl(video)"
           loading="lazy"
           decoding="async"
           width="480"
@@ -151,6 +151,7 @@
 
 <script setup>
 import { ref } from "vue";
+import { songThumbnailUrl } from "@/utils/videoSource.js";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import {
