@@ -9,10 +9,11 @@
       <!-- ===== Tab 1: 歌手 ===== -->
       <el-tab-pane :label="t('artists')" name="artists">
         <div
+          ref="artistListRef"
           class="flex h-full w-full flex-1 flex-wrap content-start justify-center gap-4 overflow-y-auto p-2"
         >
           <!-- 歌手 loading -->
-          <template v-if="isLoading && allArtists.length === 0">
+          <template v-if="isArtistsLoading && allArtists.length === 0">
             <div class="flex w-full cursor-pointer flex-col sm:w-fit">
               <div
                 v-for="i in 6"
@@ -184,39 +185,44 @@
         </div>
       </el-tab-pane>
 
-      <!-- ===== Tab 3: 歌手歌曲 (dynamic, closable) ===== -->
+      <!-- ===== Tab 3: 歌手歌曲 (dynamic, closable)：每位歌手一個 tab，只能由使用者按 x 關閉 ===== -->
       <el-tab-pane
-        v-if="artistTab"
-        :label="artistTab.name"
-        name="artist-detail"
+        v-for="tab in artistTabs"
+        :key="tab.artist_id"
+        :label="tab.name"
+        :name="artistTabName(tab.artist_id)"
         :closable="true"
       >
         <div class="flex h-full flex-col overflow-hidden">
-          <!-- Sorting controls -->
+          <!-- Sorting controls（每個 tab 各自保存搜尋與排序） -->
           <div class="mb-2 flex gap-4">
             <el-input
-              v-model="queryInput"
+              v-model="tab.query"
               class="grow"
               :placeholder="t('search_placeholder')"
               clearable
             />
 
             <button
-              @click="toggleSort('views')"
+              @click="toggleSort(tab, 'views')"
               class="flex shrink-0 items-center gap-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
-              :class="{ 'bg-gray-100 dark:bg-gray-700': sortBy === 'views' }"
+              :class="{
+                'bg-gray-100 dark:bg-gray-700': tab.sortBy === 'views',
+              }"
             >
               <el-icon><View /></el-icon>
               <span class="flex flex-col text-xs leading-none">
                 <span
                   :class="{
-                    'text-blue-500': sortBy === 'views' && sortOrder === 'desc',
+                    'text-blue-500':
+                      tab.sortBy === 'views' && tab.sortOrder === 'desc',
                   }"
                   >▲</span
                 >
                 <span
                   :class="{
-                    'text-blue-500': sortBy === 'views' && sortOrder === 'asc',
+                    'text-blue-500':
+                      tab.sortBy === 'views' && tab.sortOrder === 'asc',
                   }"
                   >▼</span
                 >
@@ -224,10 +230,10 @@
             </button>
 
             <button
-              @click="toggleSort('publish_date')"
+              @click="toggleSort(tab, 'publish_date')"
               class="flex shrink-0 items-center gap-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
               :class="{
-                'bg-gray-100 dark:bg-gray-700': sortBy === 'publish_date',
+                'bg-gray-100 dark:bg-gray-700': tab.sortBy === 'publish_date',
               }"
             >
               <el-icon><Calendar /></el-icon>
@@ -235,14 +241,14 @@
                 <span
                   :class="{
                     'text-blue-500':
-                      sortBy === 'publish_date' && sortOrder === 'desc',
+                      tab.sortBy === 'publish_date' && tab.sortOrder === 'desc',
                   }"
                   >▲</span
                 >
                 <span
                   :class="{
                     'text-blue-500':
-                      sortBy === 'publish_date' && sortOrder === 'asc',
+                      tab.sortBy === 'publish_date' && tab.sortOrder === 'asc',
                   }"
                   >▼</span
                 >
@@ -256,7 +262,7 @@
             style="touch-action: pan-y; overflow-x: hidden !important"
             wrap
           >
-            <template v-if="isLoading && allVideos.length === 0">
+            <template v-if="tab.isLoading && tab.videos.length === 0">
               <el-card
                 v-for="i in 8"
                 :key="`skeleton-video-${i}`"
@@ -282,12 +288,12 @@
 
             <template
               v-else
-              v-for="video in sortedVideos"
+              v-for="video in getSortedVideos(tab)"
               :key="video.source_id"
             >
               <VideoCard
                 :video="video"
-                :url="resolveVideoUrl(video.source_id)"
+                :url="resolveVideoUrl(tab.artist_id, video.source_id)"
                 @toggle-favorite="handleToggleFavorite"
                 @add-to-playlist="handleAddToPlaylist"
                 @remove-from-playlist="handleRemoveFromPlaylist"
@@ -444,15 +450,26 @@ import { usePlaylistStore, useAuthStore } from "@/stores";
 const playlistStore = usePlaylistStore();
 const authStore = useAuthStore();
 
-// --- 歌手/歌曲資料 ---
-const allVideos = ref([]);
+// --- 歌手資料 ---
 const allArtists = ref([]);
-const selectedArtist = ref(null);
-const isLoading = ref(true);
+const isArtistsLoading = ref(true);
 
 // --- Tab 狀態 ---
-const activeTabName = ref("artists"); // 'artists' | 'artist-detail' | 'playlists'
-const artistTab = ref(null); // { name: string, artist_id: string } | null
+// 'artists' | 'playlists' | 'artist-<artist_id>' | 'playlist-detail'
+const activeTabName = ref("artists");
+// 每位開啟的歌手一個 tab，各自保存歌曲、載入狀態、搜尋與排序
+// { artist_id, name, videos, isLoading, query, sortBy, sortOrder }
+const artistTabs = ref([]);
+const ARTIST_TAB_PREFIX = "artist-";
+const artistTabName = (artistId) => `${ARTIST_TAB_PREFIX}${artistId}`;
+const isArtistTabName = (name) =>
+  typeof name === "string" && name.startsWith(ARTIST_TAB_PREFIX);
+const activeArtistTab = computed(
+  () =>
+    artistTabs.value.find(
+      (tab) => artistTabName(tab.artist_id) === activeTabName.value,
+    ) || null,
+);
 
 // --- 我的清單分頁狀態 ---
 const playlistTab = ref(null); // { name: string, type: 'favorites' | 'custom', playlist_id?: string } | null
@@ -475,10 +492,10 @@ const selectedPlaylistSongs = computed(() => {
 });
 
 // 輔助函式: 解析路由
-const resolveVideoUrl = (source_id) => {
+const resolveVideoUrl = (artistId, source_id) => {
   const base = "/SongPractice/" + source_id;
-  if (artistTab.value?.artist_id) {
-    return localePath(base + `?artist_id=${artistTab.value.artist_id}`);
+  if (artistId) {
+    return localePath(base + `?artist_id=${artistId}`);
   }
   return localePath(base);
 };
@@ -506,103 +523,89 @@ const handleThumbnailError = (event, artistName) => {
   img.src = `/thumbnails/${artistName}.jpg`;
 };
 
-/*-- 紀錄滾動位置 --*/
+/*-- 歌手列表捲動位置（離開歌手分頁時記住，回來時還原） --*/
+const artistListRef = ref(null);
 const artistListScrollPosition = ref(0);
 
-/*-- 過濾&排序 --*/
-const queryInput = ref("");
-const sortBy = ref(null);
-const sortOrder = ref("desc");
+/*-- 過濾&排序（每個歌手 tab 各自一份） --*/
+const getSortedVideos = (tab) => {
+  const searchTerm = tab.query.toLowerCase().trim();
+  const videos = searchTerm
+    ? tab.videos.filter((video) => {
+        const nameMatch = video.song_name?.toLowerCase().includes(searchTerm);
+        const tagsMatch = video.tags?.toLowerCase().includes(searchTerm);
+        return nameMatch || tagsMatch;
+      })
+    : [...tab.videos];
 
-const filteredVideos = computed(() => {
-  if (!queryInput.value.trim()) {
-    return allVideos.value;
-  }
-  const searchTerm = queryInput.value.toLowerCase().trim();
-  return allVideos.value.filter((video) => {
-    const nameMatch = video.song_name?.toLowerCase().includes(searchTerm);
-    const tagsMatch = video.tags?.toLowerCase().includes(searchTerm);
-    return nameMatch || tagsMatch;
-  });
-});
-
-const sortedVideos = computed(() => {
-  const videos = [...filteredVideos.value];
-
-  if (!sortBy.value) {
-    return videos;
-  }
-
-  if (sortBy.value === "views") {
+  if (tab.sortBy === "views") {
     videos.sort((a, b) => {
       const viewsA = parseInt(a.views) || 0;
       const viewsB = parseInt(b.views) || 0;
-      return sortOrder.value === "desc" ? viewsB - viewsA : viewsA - viewsB;
+      return tab.sortOrder === "desc" ? viewsB - viewsA : viewsA - viewsB;
     });
-  } else if (sortBy.value === "publish_date") {
+  } else if (tab.sortBy === "publish_date") {
     videos.sort((a, b) => {
       const dateA = new Date(a.publish_date || 0);
       const dateB = new Date(b.publish_date || 0);
-      return sortOrder.value === "desc" ? dateB - dateA : dateA - dateB;
+      return tab.sortOrder === "desc" ? dateB - dateA : dateA - dateB;
     });
   }
 
   return videos;
-});
+};
 
 // Event: 排序
-const toggleSort = (field) => {
-  if (sortBy.value === field) {
-    if (sortOrder.value === "desc") {
-      sortOrder.value = "asc";
+const toggleSort = (tab, field) => {
+  if (tab.sortBy === field) {
+    if (tab.sortOrder === "desc") {
+      tab.sortOrder = "asc";
     } else {
-      sortBy.value = null;
-      sortOrder.value = "desc";
+      tab.sortBy = null;
+      tab.sortOrder = "desc";
     }
   } else {
-    sortBy.value = field;
-    sortOrder.value = "desc";
+    tab.sortBy = field;
+    tab.sortOrder = "desc";
   }
+};
+
+// 開啟歌手 tab：已開啟就切過去，否則新增一個並載入歌曲
+const openArtistTab = (artistId, artistName) => {
+  const id = String(artistId);
+  if (!artistTabs.value.some((tab) => tab.artist_id === id)) {
+    artistTabs.value.push({
+      artist_id: id,
+      name: artistName || id,
+      videos: [],
+      isLoading: true,
+      query: "",
+      sortBy: null,
+      sortOrder: "desc",
+    });
+    // 取回 reactive proxy，之後寫入 videos 才會觸發畫面更新
+    fetchArtistSongs(artistTabs.value[artistTabs.value.length - 1]);
+  }
+  activeTabName.value = artistTabName(id);
 };
 
 // Event: 點擊歌手
-const handleArtistSelect = async (artistId, artistName) => {
-  const artistListContainer = document.querySelector(
-    ".el-tab-pane[aria-labelledby] .overflow-y-auto",
-  );
-  if (artistListContainer) {
-    artistListScrollPosition.value = artistListContainer.scrollTop;
-  }
-
-  const artistIdStr = String(artistId);
-  artistTab.value = { name: artistName, artist_id: artistIdStr };
-  // 小螢幕只保留一個 dynamic tab
-  if (window.innerWidth < 768) {
-    playlistTab.value = null;
-  }
-  activeTabName.value = "artist-detail";
-
-  selectedArtist.value = artistIdStr;
-  router.push({ query: { artist: artistIdStr } });
-  allVideos.value = [];
-  await fetchVideos();
+const handleArtistSelect = (artistId, artistName) => {
+  openArtistTab(artistId, artistName);
 };
 
 // Event: 關閉 Tab（歌手 or 播放清單詳情）
-const handleTabRemove = async (tabName) => {
-  if (tabName === "artist-detail") {
-    artistTab.value = null;
-    allVideos.value = [];
-    selectedArtist.value = null;
-    activeTabName.value = "artists";
-    router.push({ query: {} });
-
-    await nextTick();
-    const artistListContainer = document.querySelector(
-      ".song-overview-tabs .el-tab-pane .overflow-y-auto",
+const handleTabRemove = (tabName) => {
+  if (isArtistTabName(tabName)) {
+    const index = artistTabs.value.findIndex(
+      (tab) => artistTabName(tab.artist_id) === tabName,
     );
-    if (artistListContainer && artistListScrollPosition.value > 0) {
-      artistListContainer.scrollTop = artistListScrollPosition.value;
+    if (index === -1) return;
+    artistTabs.value.splice(index, 1);
+    // 關掉的是目前分頁 → 切到相鄰的歌手 tab，沒有就回歌手列表
+    if (activeTabName.value === tabName) {
+      const next = artistTabs.value[index] || artistTabs.value[index - 1];
+      activeTabName.value = next ? artistTabName(next.artist_id) : "artists";
     }
   } else if (tabName === "playlist-detail") {
     playlistTab.value = null;
@@ -610,32 +613,62 @@ const handleTabRemove = async (tabName) => {
   }
 };
 
-// 獲取某歌手所有影片
-const fetchVideos = async () => {
-  isLoading.value = true;
-  const params = {};
-  if (selectedArtist.value) {
-    params.artist_id = selectedArtist.value;
+// 切換分頁時：同步網址的 ?artist=，並保存/還原歌手列表捲動位置
+watch(activeTabName, async (newName, oldName) => {
+  // flush: 'pre' → 此時 DOM 尚未切換，歌手列表仍可讀到 scrollTop
+  if (oldName === "artists" && artistListRef.value) {
+    artistListScrollPosition.value = artistListRef.value.scrollTop;
   }
 
-  try {
-    if (allArtists.value.length === 0) {
-      const artistRes = await MYAPI.get("/get_artists_list");
-      allArtists.value = artistRes.data;
-    }
+  const artistQuery = activeArtistTab.value?.artist_id;
+  if (route.query.artist !== artistQuery) {
+    router.replace({ query: artistQuery ? { artist: artistQuery } : {} });
+  }
 
-    if (selectedArtist.value) {
-      const videoRes = await MYAPI.get("/get_artist_songs", params);
-      if (videoRes["status"] == "success") {
-        allVideos.value = videoRes["data"];
-      } else {
-        ElMessage({
-          type: videoRes["status"],
-          message: videoRes["message"],
-        });
-      }
+  if (newName === "artists") {
+    await nextTick();
+    if (artistListRef.value && artistListScrollPosition.value > 0) {
+      artistListRef.value.scrollTop = artistListScrollPosition.value;
+    }
+  }
+});
+
+// 載入歌手列表（共用同一個請求，避免 onMounted / onActivated 重複打 API）
+let artistsListPromise = null;
+const ensureArtistsList = () => {
+  if (allArtists.value.length > 0) return Promise.resolve();
+  if (!artistsListPromise) {
+    isArtistsLoading.value = true;
+    artistsListPromise = MYAPI.get("/get_artists_list")
+      .then((res) => {
+        allArtists.value = res.data;
+      })
+      .catch((error) => {
+        console.error("Error fetching artists:", error);
+        ElMessage({ type: "error", message: t("error_loading_data") });
+        artistsListPromise = null;
+      })
+      .finally(() => {
+        isArtistsLoading.value = false;
+      });
+  }
+  return artistsListPromise;
+};
+
+// 獲取某歌手所有影片（結果寫回該 tab，不會被其他歌手的請求覆蓋）
+const fetchArtistSongs = async (tab) => {
+  tab.isLoading = true;
+  try {
+    const videoRes = await MYAPI.get("/get_artist_songs", {
+      artist_id: tab.artist_id,
+    });
+    if (videoRes["status"] == "success") {
+      tab.videos = videoRes["data"];
     } else {
-      allVideos.value = [];
+      ElMessage({
+        type: videoRes["status"],
+        message: videoRes["message"],
+      });
     }
   } catch (error) {
     console.error("Error fetching data:", error);
@@ -644,8 +677,19 @@ const fetchVideos = async () => {
       message: t("error_loading_data"),
     });
   } finally {
-    isLoading.value = false;
+    tab.isLoading = false;
   }
+};
+
+// 網址帶 ?artist=xxx 時開啟（或切到）該歌手 tab
+const openArtistFromRoute = async () => {
+  const artistId = route.query.artist;
+  if (!artistId || typeof artistId !== "string") return;
+  await ensureArtistsList();
+  const found = allArtists.value.find(
+    (a) => String(a.artist_id) === String(artistId),
+  );
+  openArtistTab(artistId, found?.name);
 };
 
 // ===== 歌單 Events =====
@@ -773,12 +817,6 @@ const handleRenamePlaylist = async () => {
 // Event: 點擊「我的最愛」卡片
 const openFavoritesPlaylist = () => {
   playlistTab.value = { type: "favorites", name: t("my_favorites") };
-  // 小螢幕只保留一個 dynamic tab
-  if (window.innerWidth < 768) {
-    artistTab.value = null;
-    allVideos.value = [];
-    selectedArtist.value = null;
-  }
   activeTabName.value = "playlist-detail";
 };
 
@@ -789,12 +827,6 @@ const openCustomPlaylist = (pl) => {
     playlist_id: pl.playlist_id,
     name: pl.name,
   };
-  // 小螢幕只保留一個 dynamic tab
-  if (window.innerWidth < 768) {
-    artistTab.value = null;
-    allVideos.value = [];
-    selectedArtist.value = null;
-  }
   activeTabName.value = "playlist-detail";
 };
 
@@ -806,11 +838,10 @@ const scrollToTop = () => {
 
 // 目前選中的歌手（名稱一律從 allArtists 取，避免載入中把 artist_id 當成名稱寫進標題）
 const selectedArtistInfo = computed(() => {
-  if (!selectedArtist.value) return null;
+  const tab = activeArtistTab.value;
+  if (!tab) return null;
   return (
-    allArtists.value.find(
-      (a) => String(a.artist_id) === String(selectedArtist.value),
-    ) || null
+    allArtists.value.find((a) => String(a.artist_id) === tab.artist_id) || null
   );
 });
 
@@ -824,7 +855,8 @@ const buildMeta = () => {
     };
   }
   const isEn = locale.value === "en";
-  const sampleSongs = allVideos.value
+  const videos = activeArtistTab.value?.videos ?? [];
+  const sampleSongs = videos
     .map((v) => v.song_name)
     .filter(Boolean)
     .slice(0, 8);
@@ -833,7 +865,7 @@ const buildMeta = () => {
       ? `${sampleSongs.join(", ")}...`
       : `${sampleSongs.join("、")}…`
     : "";
-  const count = allVideos.value.length || artist.song_count || "";
+  const count = videos.length || artist.song_count || "";
   return {
     title: `${t("artist_songs_title", { artist: artist.name })} | ${t("meta.title")}`,
     description: t("artist_songs_description", {
@@ -866,13 +898,15 @@ const updateMeta = () => {
 // keep-alive 下元件離開後仍存活，只在顯示中才改 <head>，避免蓋掉其他頁面的標題
 const isPageActive = ref(false);
 // 中英文頁共用同一個快取元件，語言切換時也要重產 meta
-watch([selectedArtistInfo, allVideos, locale], () => {
+watch([selectedArtistInfo, () => activeArtistTab.value?.videos, locale], () => {
   if (isPageActive.value) updateMeta();
 });
 
 onActivated(() => {
   isPageActive.value = true;
   updateMeta();
+  // keep-alive 回到此頁時，依網址的 ?artist= 開啟/切到對應歌手 tab
+  openArtistFromRoute();
 });
 
 onDeactivated(() => {
@@ -881,24 +915,11 @@ onDeactivated(() => {
 
 onMounted(async () => {
   updateMeta();
-
-  const artist_id = route.query.artist;
-  if (artist_id) {
-    selectedArtist.value = artist_id;
-    activeTabName.value = "artist-detail";
-    // 歌手名稱從 allArtists 取得，先用 id 暫代
-    artistTab.value = { name: artist_id, artist_id: String(artist_id) };
-  }
-  await Promise.all([fetchVideos(), playlistStore.fetchPlaylists()]);
-  // 取得歌手名稱後更新 tab 標題
-  if (artist_id && allArtists.value.length > 0) {
-    const found = allArtists.value.find(
-      (a) => String(a.artist_id) === String(artist_id),
-    );
-    if (found) {
-      artistTab.value = { name: found.name, artist_id: String(artist_id) };
-    }
-  }
+  await Promise.all([
+    ensureArtistsList(),
+    openArtistFromRoute(),
+    playlistStore.fetchPlaylists(),
+  ]);
 });
 
 onUnmounted(() => {});
