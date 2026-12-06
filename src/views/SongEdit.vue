@@ -312,7 +312,7 @@
               :key="index"
               :id="`lyric-${index}`"
               :class="{ 'bg-yellow-100': currentLyricIndex === index }"
-              class="flex flex-col items-stretch gap-2 py-4 sm:flex-row sm:items-center sm:gap-4"
+              class="lyric-line flex flex-col items-stretch gap-2 py-4 sm:flex-row sm:items-center sm:gap-4"
               style="border-block-width: 6px; border-block-color: #e5e7eb"
             >
               <!-- 行控制區（手機：橫排在歌詞上方；電腦：直排在左側） -->
@@ -320,29 +320,21 @@
                 class="flex shrink-0 flex-row flex-wrap items-center justify-center gap-x-2 sm:flex-col sm:gap-x-0"
               >
                 <div class="flex">
-                  <el-button link plain @click="startVideoOn(line.timestamp)">
+                  <button class="line-btn" title="從這行開始播放" @click="startVideoOn(line.timestamp)">
                     <el-icon :size="25"><Switch /></el-icon>
-                  </el-button>
-                  <el-button link plain @click="handleCopyLine(line)">
+                  </button>
+                  <button class="line-btn" title="複製這行" @click="handleCopyLine(line)">
                     <el-icon :size="25"><CopyDocument /></el-icon>
-                  </el-button>
-                  <el-button link plain @click="handleDelete(index)">
+                  </button>
+                  <button class="line-btn" title="刪除這行" @click="handleDelete(index)">
                     <el-icon :size="25" color="red"><Delete /></el-icon>
-                  </el-button>
-                  <el-button
-                    link
-                    class="text-sm text-blue-500"
-                    @click="handleAddNewLyricLine(index)"
-                  >
+                  </button>
+                  <button class="line-btn" title="在下方新增一行" @click="handleAddNewLyricLine(index)">
                     <el-icon :size="25" color="blue"><Plus /></el-icon>
-                  </el-button>
-                  <el-button
-                    link
-                    class="text-sm text-blue-500"
-                    @click="handleDuplicateLyricLine(index)"
-                  >
+                  </button>
+                  <button class="line-btn" title="複製一份到下方" @click="handleDuplicateLyricLine(index)">
                     <el-icon :size="25" color="blue"><CopyDocument /></el-icon>
-                  </el-button>
+                  </button>
                 </div>
 
                 <input
@@ -352,62 +344,46 @@
                 />
 
                 <div class="flex">
-                  <el-button link @click="handleDecreaseTime(index, 5)"
-                    >-5</el-button
-                  >
-                  <el-button link @click="handleDecreaseTime(index, 10)"
-                    >-10</el-button
-                  >
-                  <el-button link @click="handleIncreaseTime(index, 5)"
-                    >+5</el-button
-                  >
-                  <el-button link @click="handleIncreaseTime(index, 10)"
-                    >+10</el-button
-                  >
+                  <button class="line-btn time-btn" @click="handleDecreaseTime(index, 5)">-5</button>
+                  <button class="line-btn time-btn" @click="handleDecreaseTime(index, 10)">-10</button>
+                  <button class="line-btn time-btn" @click="handleIncreaseTime(index, 5)">+5</button>
+                  <button class="line-btn time-btn" @click="handleIncreaseTime(index, 10)">+10</button>
                 </div>
 
                 <!-- 整列上色 -->
-                <div class="mt-1 flex items-center gap-1">
-                  <el-button
-                    size="small"
-                    class="h-8 w-14 p-0 text-white"
-                    style="background-color: #9b59b6; border-color: #9b59b6"
+                <div class="mt-1 flex items-center gap-3">
+                  <button
+                    class="line-color-btn"
+                    style="background-color: #9b59b6"
                     title="整列套用紫色"
                     @click="handleColorLine(index, '#9B59B6')"
                   >
-                    <span class="text-sm">整列紫</span>
-                  </el-button>
-                  <el-button
-                    size="small"
-                    class="h-8 w-14 p-0 text-white"
-                    style="background-color: #fa8072; border-color: #fa8072"
+                    整列紫
+                  </button>
+                  <button
+                    class="line-color-btn"
+                    style="background-color: #fa8072"
                     title="整列套用鮭魚色"
                     @click="handleColorLine(index, '#FA8072')"
                   >
-                    <span class="text-sm">整列鮭</span>
-                  </el-button>
+                    整列鮭
+                  </button>
                   <!-- 插入 JSON 歌詞（往前 / 往後） -->
                   <div class="flex flex-col">
-                    <el-button
-                      link
-                      class="!h-4 !p-0"
-                      style="margin-left: 0"
+                    <button
+                      class="line-btn !h-4"
                       title="在此行之前插入 JSON 歌詞"
                       @click="openInsertJsonDialog(index, 'before')"
                     >
                       <el-icon :size="16" color="#409eff"><ArrowUp /></el-icon>
-                    </el-button>
-                    <el-button
-                      link
-                      class="!h-4 !p-0"
-                      style="margin-left: 0"
+                    </button>
+                    <button
+                      class="line-btn !h-4"
                       title="在此行之後插入 JSON 歌詞"
                       @click="openInsertJsonDialog(index, 'after')"
                     >
-                      <el-icon :size="16" color="#409eff"
-                        ><ArrowDown
-                      /></el-icon>
-                    </el-button>
+                      <el-icon :size="16" color="#409eff"><ArrowDown /></el-icon>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -416,242 +392,14 @@
               <div
                 class="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center"
               >
-                <template v-for="(ly, lyIndex) in line.lyrics" :key="lyIndex">
-                  <!-- GIF 格 -->
-                  <div
-                    v-if="ly.gif"
-                    class="flex w-full flex-col items-center gap-1 sm:w-56"
-                    :id="`lyric-cvt-${index}-${lyIndex}`"
-                  >
-                    <span class="flex">
-                      <el-button
-                        class="text-sm text-green-600"
-                        @click="openGifPicker(index, lyIndex, 'replace')"
-                        type="text"
-                        title="換成另一張 GIF"
-                        >換</el-button
-                      >
-                      <el-button
-                        class="text-sm text-red-500"
-                        @click="handleDeleteLyric(index, lyIndex)"
-                        type="text"
-                        >刪</el-button
-                      >
-                      <el-button
-                        class="text-sm text-yellow-800"
-                        @click="handleAddLyric(index, lyIndex)"
-                        type="text"
-                        >加</el-button
-                      >
-                      <el-button
-                        class="text-sm text-green-600"
-                        @click="openGifPicker(index, lyIndex, 'after')"
-                        type="text"
-                        title="插入 GIF"
-                        >圖</el-button
-                      >
-                    </span>
-                    <img
-                      :src="gifUrl(ly.gif)"
-                      :alt="ly.gif"
-                      :style="{ height: `${gifSize(ly)}px` }"
-                    />
-                    <span class="text-xs text-gray-500">{{ ly.gif }}</span>
-                    <el-input-number
-                      size="small"
-                      :model-value="gifSize(ly)"
-                      :min="16"
-                      :max="200"
-                      :step="8"
-                      title="GIF 高度 (px)"
-                      @change="(val) => handleGifSizeChange(ly, val)"
-                    />
-                  </div>
-
-                  <div
-                    v-else
-                    class="flex w-full flex-col sm:w-56"
-                    :id="`lyric-cvt-${index}-${lyIndex}`"
-                  >
-                    <!-- 字元操作按鈕 -->
-                    <span class="lyric-btn-row flex">
-                      <el-button
-                        class="text-sm text-purple-500"
-                        @click="handleAddBracketBefore(index, lyIndex)"
-                        type="text"
-                        title="在前方插入括號組"
-                        >+</el-button
-                      >
-
-                      <el-button
-                        class="text-sm text-yellow-500"
-                        @click="handleDoubleClick(index, lyIndex, ly.ori)"
-                        type="text"
-                        >推</el-button
-                      >
-                      <el-button
-                        class="text-sm text-blue-500"
-                        @click="handleWidthenLyric(index, lyIndex)"
-                        type="text"
-                      >
-                        寬
-                      </el-button>
-                      <el-button
-                        class="text-sm text-red-500"
-                        @click="handleDeleteLyric(index, lyIndex)"
-                        type="text"
-                      >
-                        刪
-                      </el-button>
-                      <el-button
-                        class="text-sm text-yellow-800"
-                        @click="handleAddLyric(index, lyIndex)"
-                        type="text"
-                      >
-                        加
-                      </el-button>
-                      <el-button
-                        class="text-sm text-green-600"
-                        @click="openGifPicker(index, lyIndex, 'before')"
-                        type="text"
-                        title="插入 GIF"
-                        >圖</el-button
-                      >
-                      <el-button
-                        class="text-sm text-teal-600"
-                        @click="handleMergeLyric(index, lyIndex)"
-                        type="text"
-                        title="與下一格合併成一格"
-                        >合</el-button
-                      >
-                      <el-button
-                        class="text-sm text-orange-600"
-                        @click="handleSplitLine(index, lyIndex)"
-                        type="text"
-                        title="從這一格（含）起斷到下一列"
-                        >斷</el-button
-                      >
-                      <el-button
-                        class="text-sm text-purple-500"
-                        @click="handleAddBracketAfter(index, lyIndex)"
-                        type="text"
-                        title="在後方插入括號組"
-                        >+</el-button
-                      >
-                    </span>
-
-                    <!-- 平假名 -->
-                    <input
-                      v-model="ly.cvt"
-                      class="lyric-cvt h-6 w-full rounded border border-gray-300 px-1"
-                      placeholder=""
-                    />
-
-                    <!-- 原始歌詞 -->
-                    <el-popover
-                      placement="bottom"
-                      title="推薦假名"
-                      :width="200"
-                      trigger="manual"
-                      :trigger-keys="[]"
-                      :visible="isPopoverVisible(index, lyIndex)"
-                      @update:visible="(val) => !val && closePopover()"
-                    >
-                      <template #reference>
-                        <input
-                          v-model="ly.ori"
-                          class="lyric-ori h-6 w-full cursor-pointer rounded border border-gray-300 p-2"
-                          placeholder=""
-                        />
-                      </template>
-                      <div v-loading="recommendLoading" class="flex flex-col">
-                        <template
-                          v-for="(hiragana, hIndex) in recommendHiraganas"
-                          :key="hIndex"
-                        >
-                          <div
-                            @click="
-                              ly.cvt = hiragana;
-                              closePopover();
-                            "
-                            class="w-full cursor-pointer p-1 text-center text-blue-400 hover:text-blue-600"
-                          >
-                            {{ hiragana }}
-                          </div>
-                        </template>
-                      </div>
-                    </el-popover>
-
-                    <!-- 羅馬拼音：有填、有發布，練習頁才會顯示 -->
-                    <input
-                      v-model="ly.roma"
-                      class="lyric-roma h-6 w-full rounded border border-gray-300 px-1"
-                      placeholder=""
-                      title="羅馬拼音（留空 = 練習頁不顯示）"
-                    />
-
-                    <!-- 顏色 -->
-                    <input
-                      v-model="ly.color"
-                      class="lyric-cvt h-6 w-full rounded border border-gray-300 px-1"
-                      placeholder=""
-                    />
-
-                    <!-- 意思 -->
-                    <!-- <input
-                    v-model="ly.meaning"
-                    class="lyric-meaning h-6 w-full rounded border border-gray-300 px-1"
-                    placeholder=""
-                  /> -->
-
-                    <!-- 顏色控制 -->
-                    <div class="mt-1 flex items-center gap-1">
-                      <el-button
-                        size="small"
-                        @click="openColorPicker(index, lyIndex)"
-                        :style="
-                          ly.color
-                            ? {
-                                backgroundColor: ly.color,
-                                borderColor: ly.color,
-                              }
-                            : {}
-                        "
-                        class="h-6 w-8 p-0"
-                        :class="ly.color ? '' : 'bg-gray-200'"
-                        title="設定顏色"
-                      >
-                        <span class="text-xs">色</span>
-                      </el-button>
-                      <el-button
-                        size="small"
-                        class="h-8 w-14 p-0 text-white"
-                        style="background-color: #9b59b6; border-color: #9b59b6"
-                        title="套用紫色"
-                        @click="ly.color = '#9B59B6'"
-                      >
-                        <span class="text-sm">紫</span>
-                      </el-button>
-                      <el-button
-                        size="small"
-                        class="h-6 w-8 p-0 text-white"
-                        style="background-color: #fa8072; border-color: #fa8072"
-                        title="套用鮭魚色"
-                        @click="ly.color = '#FA8072'"
-                      >
-                        <span class="text-xs">鮭</span>
-                      </el-button>
-                      <el-button
-                        v-if="ly.color"
-                        link
-                        size="small"
-                        class="text-xs text-gray-500"
-                        @click="ly.color = ''"
-                      >
-                      </el-button>
-                    </div>
-                  </div>
-                </template>
+                <LyricCell
+                  v-for="(ly, lyIndex) in line.lyrics"
+                  :key="lyIndex"
+                  :ly="ly"
+                  :line="index"
+                  :pos="lyIndex"
+                  @action="handleCellAction"
+                />
               </div>
             </div>
           </div>
@@ -821,6 +569,30 @@
       </div>
     </el-dialog>
 
+    <!-- 推薦假名：全頁共用一個 popover，掛在按下「推」那格的原文輸入框上 -->
+    <el-popover
+      :virtual-ref="popoverAnchor"
+      virtual-triggering
+      placement="bottom"
+      title="推薦假名"
+      :width="200"
+      trigger="manual"
+      :trigger-keys="[]"
+      :visible="popoverVisible"
+      @update:visible="(val) => !val && closePopover()"
+    >
+      <div v-loading="recommendLoading" class="flex flex-col">
+        <div
+          v-for="(hiragana, hIndex) in recommendHiraganas"
+          :key="hIndex"
+          @click="applyRecommendHiragana(hiragana)"
+          class="w-full cursor-pointer p-1 text-center text-blue-400 hover:text-blue-600"
+        >
+          {{ hiragana }}
+        </div>
+      </div>
+    </el-popover>
+
     <!-- Dialog: 顏色選擇 -->
     <el-dialog title="選擇顏色" v-model="colorPickerVisible" width="300px">
       <div class="flex flex-col gap-4">
@@ -859,6 +631,7 @@ import {
 import { ElMessage, ElMessageBox } from "element-plus";
 import axios from "axios";
 import { useApi } from "@/composables/useApi.js";
+import LyricCell from "@/components/LyricCell.vue";
 import {
   LYRIC_GIFS,
   DEFAULT_GIF_SIZE,
@@ -1772,12 +1545,21 @@ const currentOpenPopover = ref({ lineIndex: -1, lyricIndex: -1 });
 const hiraganaCache = ref(new Map());
 const CACHE_MAX_SIZE = 10;
 
-const isPopoverVisible = (lineIndex, lyricIndex) =>
-  currentOpenPopover.value.lineIndex === lineIndex &&
-  currentOpenPopover.value.lyricIndex === lyricIndex;
+const popoverAnchor = ref(null);
+const popoverVisible = computed(
+  () => currentOpenPopover.value.lineIndex !== -1 && !!popoverAnchor.value,
+);
 
 const closePopover = () => {
   currentOpenPopover.value = { lineIndex: -1, lyricIndex: -1 };
+  popoverAnchor.value = null;
+};
+
+const applyRecommendHiragana = (hiragana) => {
+  const { lineIndex, lyricIndex } = currentOpenPopover.value;
+  const target = allLyrics.value[lineIndex]?.lyrics[lyricIndex];
+  if (target) target.cvt = hiragana;
+  closePopover();
 };
 
 const handleRecommendHiragana = async (text) => {
@@ -1807,9 +1589,45 @@ const handleRecommendHiragana = async (text) => {
   }
 };
 
-const handleDoubleClick = (lineIndex, lyricIndex, text) => {
+const handleDoubleClick = (lineIndex, lyricIndex, text, anchorEl) => {
+  popoverAnchor.value = anchorEl ?? null;
   currentOpenPopover.value = { lineIndex, lyricIndex };
   handleRecommendHiragana(text);
+};
+
+// LyricCell 送上來的操作。這個函式參考固定不變，傳給每一格時不會讓格子跟著重繪
+const handleCellAction = (name, line, pos, extra) => {
+  switch (name) {
+    case "bracketBefore":
+      return handleAddBracketBefore(line, pos);
+    case "bracketAfter":
+      return handleAddBracketAfter(line, pos);
+    case "recommend":
+      return handleDoubleClick(
+        line,
+        pos,
+        allLyrics.value[line]?.lyrics[pos]?.ori,
+        extra,
+      );
+    case "widen":
+      return handleWidthenLyric(line, pos);
+    case "delete":
+      return handleDeleteLyric(line, pos);
+    case "add":
+      return handleAddLyric(line, pos);
+    case "merge":
+      return handleMergeLyric(line, pos);
+    case "split":
+      return handleSplitLine(line, pos);
+    case "gifBefore":
+      return openGifPicker(line, pos, "before");
+    case "gifAfter":
+      return openGifPicker(line, pos, "after");
+    case "gifReplace":
+      return openGifPicker(line, pos, "replace");
+    case "colorPicker":
+      return openColorPicker(line, pos);
+  }
 };
 
 // ============================================================
@@ -2208,9 +2026,41 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* 字元操作按鈕列：按鈕較多，縮小間距以塞進一格寬度 */
-.lyric-btn-row .el-button + .el-button {
-  margin-left: 8px;
+/* 畫面外的歌詞行不做排版與繪製（auto 會記住上次量到的高度，捲軸不會亂跳） */
+.lyric-line {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+
+/* 行控制區用原生 button（數百個 el-button 元件會拖慢整頁重繪） */
+.line-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.line-btn:hover {
+  opacity: 0.6;
+}
+.time-btn {
+  font-size: 14px;
+  color: #606266;
+}
+.line-color-btn {
+  height: 32px;
+  width: 56px;
+  font-size: 14px;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.line-color-btn:hover {
+  filter: brightness(1.08);
 }
 
 .lyrics-container {
@@ -2222,19 +2072,6 @@ onUnmounted(() => {
   .lyrics-container > div {
     min-width: 100%;
   }
-}
-
-.lyric-cvt {
-  background-color: darkgray;
-}
-.lyric-ori {
-  background-color: cadetblue;
-}
-.lyric-roma {
-  background-color: #fde68a;
-}
-.lyric-meaning {
-  background-color: whitesmoke;
 }
 
 input {
