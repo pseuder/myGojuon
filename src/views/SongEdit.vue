@@ -474,7 +474,7 @@
                     :id="`lyric-cvt-${index}-${lyIndex}`"
                   >
                     <!-- 字元操作按鈕 -->
-                    <span class="flex">
+                    <span class="lyric-btn-row flex">
                       <el-button
                         class="text-sm text-purple-500"
                         @click="handleAddBracketBefore(index, lyIndex)"
@@ -523,6 +523,13 @@
                         type="text"
                         title="與下一格合併成一格"
                         >合</el-button
+                      >
+                      <el-button
+                        class="text-sm text-orange-600"
+                        @click="handleSplitLine(index, lyIndex)"
+                        type="text"
+                        title="從這一格（含）起斷到下一列"
+                        >斷</el-button
                       >
                       <el-button
                         class="text-sm text-purple-500"
@@ -1582,6 +1589,20 @@ const handleMergeLyric = (lyricIndex, lyricLineIndex) => {
   tokens.splice(lyricLineIndex, 2, merged);
 };
 
+// 從這一格（含）起，把後面所有格子移到下方新的一列（分割長句）
+const handleSplitLine = (lyricIndex, lyricLineIndex) => {
+  if (lyricLineIndex === 0) {
+    ElMessage.warning("已經是這一列的第一格，不需要分割");
+    return;
+  }
+  const tokens = allLyrics.value[lyricIndex].lyrics;
+  const moved = tokens.splice(lyricLineIndex);
+  allLyrics.value.splice(lyricIndex + 1, 0, {
+    timestamp: "",
+    lyrics: moved,
+  });
+};
+
 const BRACKET_CELLS = () => [
   { cvt: "", ori: "(", color: "#9B59B6", meaning: "" },
   { cvt: "", ori: "", color: "#9B59B6", meaning: "" },
@@ -2187,6 +2208,11 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+/* 字元操作按鈕列：按鈕較多，縮小間距以塞進一格寬度 */
+.lyric-btn-row .el-button + .el-button {
+  margin-left: 8px;
+}
+
 .lyrics-container {
   max-width: 100%;
   overflow-x: auto;
