@@ -683,7 +683,7 @@ const songStore = useSongStore();
 const playlistStore = usePlaylistStore();
 const authStore = useAuthStore();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const MYAPI = useApi();
 const router = useRouter();
 const route = useRoute();
@@ -700,7 +700,7 @@ const isLoading = ref(false);
 // 不去頁面上抓文字（例如 YouTube 播放器在爬蟲端的錯誤訊息）
 // 格式須與 Service/seo_module.py 的 _apply_song 一致
 const buildMetaDescription = (video) =>
-  `${video.name} - ${video.artists} 歌詞：` +
+  `${video.name} - ${video.artists} ${locale.value === "en" ? "Lyrics: " : "歌詞："}` +
   plainLyricsText.value.replace(/\n/g, " ").slice(0, 90) +
   "...";
 
