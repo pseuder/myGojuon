@@ -6,10 +6,22 @@
     :id="`lyric-cvt-${line}-${pos}`"
   >
     <span class="cell-acts">
-      <button class="text-green-600" title="換成另一張 GIF" @click="emitAction('gifReplace')">換</button>
+      <button
+        class="text-green-600"
+        title="換成另一張 GIF"
+        @click="emitAction('gifReplace')"
+      >
+        換
+      </button>
       <button class="text-red-500" @click="emitAction('delete')">刪</button>
       <button class="text-yellow-800" @click="emitAction('add')">加</button>
-      <button class="text-green-600" title="插入 GIF" @click="emitAction('gifAfter')">圖</button>
+      <button
+        class="text-green-600"
+        title="插入 GIF"
+        @click="emitAction('gifAfter')"
+      >
+        圖
+      </button>
     </span>
     <img
       :src="gifUrl(ly.gif)"
@@ -28,22 +40,72 @@
     />
   </div>
 
-  <div v-else class="flex w-full flex-col sm:w-56" :id="`lyric-cvt-${line}-${pos}`">
+  <div
+    v-else
+    class="flex w-full flex-col sm:w-56"
+    :id="`lyric-cvt-${line}-${pos}`"
+  >
     <!-- 字元操作按鈕 -->
     <span class="cell-acts">
-      <button class="text-purple-500" title="在前方插入括號組" @click="emitAction('bracketBefore')">+</button>
-      <button class="text-yellow-500" title="推薦假名" @click="emitAction('recommend', oriInput)">推</button>
+      <button
+        class="text-purple-500"
+        title="在前方插入括號組"
+        @click="emitAction('bracketBefore')"
+      >
+        +
+      </button>
+      <button
+        class="text-yellow-500"
+        title="推薦假名"
+        @click="emitAction('recommend', oriInput)"
+      >
+        推
+      </button>
+      <button
+        class="text-green-600"
+        title="插入 GIF"
+        @click="emitAction('gifBefore')"
+      >
+        圖
+      </button>
       <button class="text-blue-500" @click="emitAction('widen')">寬</button>
       <button class="text-red-500" @click="emitAction('delete')">刪</button>
       <button class="text-yellow-800" @click="emitAction('add')">加</button>
-      <button class="text-green-600" title="插入 GIF" @click="emitAction('gifBefore')">圖</button>
-      <button class="text-teal-600" title="與下一格合併成一格" @click="emitAction('merge')">合</button>
-      <button class="text-orange-600" title="從這一格（含）起斷到下一列" @click="emitAction('split')">斷</button>
-      <button class="text-purple-500" title="在後方插入括號組" @click="emitAction('bracketAfter')">+</button>
+      <button
+        class="text-pink-600"
+        title="從這一格（含）起到列尾，接到上一列的末端"
+        @click="emitAction('joinPrev')"
+      >
+        接
+      </button>
+      <button
+        class="text-teal-600"
+        title="與下一格合併成一格"
+        @click="emitAction('merge')"
+      >
+        合
+      </button>
+      <button
+        class="text-orange-600"
+        title="從這一格（含）起斷到下一列"
+        @click="emitAction('split')"
+      >
+        斷
+      </button>
+      <button
+        class="text-purple-500"
+        title="在後方插入括號組"
+        @click="emitAction('bracketAfter')"
+      >
+        +
+      </button>
     </span>
 
     <!-- 平假名 -->
-    <input v-model="ly.cvt" class="lyric-cvt h-6 w-full rounded border border-gray-300 px-1" />
+    <input
+      v-model="ly.cvt"
+      class="lyric-cvt h-6 w-full rounded border border-gray-300 px-1"
+    />
 
     <!-- 原始歌詞（推薦假名 popover 由父層共用一個，掛在這個輸入框上） -->
     <input
@@ -60,14 +122,19 @@
     />
 
     <!-- 顏色 -->
-    <input v-model="ly.color" class="lyric-cvt h-6 w-full rounded border border-gray-300 px-1" />
+    <input
+      v-model="ly.color"
+      class="lyric-cvt h-6 w-full rounded border border-gray-300 px-1"
+    />
 
     <!-- 顏色控制 -->
     <div class="mt-1 flex items-center gap-3">
       <button
         class="color-btn h-6 w-8 text-xs"
         :class="ly.color ? '' : 'bg-gray-200'"
-        :style="ly.color ? { backgroundColor: ly.color, borderColor: ly.color } : null"
+        :style="
+          ly.color ? { backgroundColor: ly.color, borderColor: ly.color } : null
+        "
         title="設定顏色"
         @click="emitAction('colorPicker')"
       >
@@ -103,7 +170,7 @@
 
 <script setup>
 // 歌曲編輯頁的一格歌詞。獨立成元件，打字時只會重繪這一格，不會整頁 500+ 格一起重算。
-// 結構性操作（刪、加、合、斷…）一律用 action 事件交給父層處理；
+// 結構性操作（刪、加、接、合、斷…）一律用 action 事件交給父層處理；
 // 父層傳入的 onAction 是固定的函式參考，props 不變時這格就不會被重繪。
 import { ref } from "vue";
 import { DEFAULT_GIF_SIZE, gifUrl, gifSize } from "@/utils/lyricGifs.js";
@@ -117,7 +184,8 @@ const emit = defineEmits(["action"]);
 
 const oriInput = ref(null);
 
-const emitAction = (name, extra) => emit("action", name, props.line, props.pos, extra);
+const emitAction = (name, extra) =>
+  emit("action", name, props.line, props.pos, extra);
 
 const onGifSizeChange = (value) => {
   /* eslint-disable vue/no-mutating-props */

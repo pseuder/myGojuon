@@ -320,19 +320,39 @@
                 class="flex shrink-0 flex-row flex-wrap items-center justify-center gap-x-2 sm:flex-col sm:gap-x-0"
               >
                 <div class="flex">
-                  <button class="line-btn" title="從這行開始播放" @click="startVideoOn(line.timestamp)">
+                  <button
+                    class="line-btn"
+                    title="從這行開始播放"
+                    @click="startVideoOn(line.timestamp)"
+                  >
                     <el-icon :size="25"><Switch /></el-icon>
                   </button>
-                  <button class="line-btn" title="複製這行" @click="handleCopyLine(line)">
+                  <button
+                    class="line-btn"
+                    title="複製這行"
+                    @click="handleCopyLine(line)"
+                  >
                     <el-icon :size="25"><CopyDocument /></el-icon>
                   </button>
-                  <button class="line-btn" title="刪除這行" @click="handleDelete(index)">
+                  <button
+                    class="line-btn"
+                    title="刪除這行"
+                    @click="handleDelete(index)"
+                  >
                     <el-icon :size="25" color="red"><Delete /></el-icon>
                   </button>
-                  <button class="line-btn" title="在下方新增一行" @click="handleAddNewLyricLine(index)">
+                  <button
+                    class="line-btn"
+                    title="在下方新增一行"
+                    @click="handleAddNewLyricLine(index)"
+                  >
                     <el-icon :size="25" color="blue"><Plus /></el-icon>
                   </button>
-                  <button class="line-btn" title="複製一份到下方" @click="handleDuplicateLyricLine(index)">
+                  <button
+                    class="line-btn"
+                    title="複製一份到下方"
+                    @click="handleDuplicateLyricLine(index)"
+                  >
                     <el-icon :size="25" color="blue"><CopyDocument /></el-icon>
                   </button>
                 </div>
@@ -344,10 +364,30 @@
                 />
 
                 <div class="flex">
-                  <button class="line-btn time-btn" @click="handleDecreaseTime(index, 5)">-5</button>
-                  <button class="line-btn time-btn" @click="handleDecreaseTime(index, 10)">-10</button>
-                  <button class="line-btn time-btn" @click="handleIncreaseTime(index, 5)">+5</button>
-                  <button class="line-btn time-btn" @click="handleIncreaseTime(index, 10)">+10</button>
+                  <button
+                    class="line-btn time-btn"
+                    @click="handleDecreaseTime(index, 5)"
+                  >
+                    -5
+                  </button>
+                  <button
+                    class="line-btn time-btn"
+                    @click="handleDecreaseTime(index, 10)"
+                  >
+                    -10
+                  </button>
+                  <button
+                    class="line-btn time-btn"
+                    @click="handleIncreaseTime(index, 5)"
+                  >
+                    +5
+                  </button>
+                  <button
+                    class="line-btn time-btn"
+                    @click="handleIncreaseTime(index, 10)"
+                  >
+                    +10
+                  </button>
                 </div>
 
                 <!-- 整列上色 -->
@@ -362,11 +402,11 @@
                   </button>
                   <button
                     class="line-color-btn"
-                    style="background-color: #fa8072"
-                    title="整列套用鮭魚色"
-                    @click="handleColorLine(index, '#FA8072')"
+                    style="background-color: #6b7280"
+                    title="清空整列顏色"
+                    @click="handleColorLine(index, '')"
                   >
-                    整列鮭
+                    整列空
                   </button>
                   <!-- 插入 JSON 歌詞（往前 / 往後） -->
                   <div class="flex flex-col">
@@ -382,7 +422,9 @@
                       title="在此行之後插入 JSON 歌詞"
                       @click="openInsertJsonDialog(index, 'after')"
                     >
-                      <el-icon :size="16" color="#409eff"><ArrowDown /></el-icon>
+                      <el-icon :size="16" color="#409eff"
+                        ><ArrowDown
+                      /></el-icon>
                     </button>
                   </div>
                 </div>
@@ -840,8 +882,7 @@ const handleReloadYT = () => {
 const handleSourceTypeChange = () => {
   if (isCustomSource.value) {
     // 自訂影片的 ID 由後端產生；切過來時清掉 YT ID，避免誤把 YT 歌曲改成自訂
-    if (videoId.value && !isCustomSourceId(videoId.value))
-      videoId.value = "";
+    if (videoId.value && !isCustomSourceId(videoId.value)) videoId.value = "";
   } else if (isCustomSourceId(videoId.value)) {
     videoId.value = "";
   }
@@ -1376,6 +1417,19 @@ const handleSplitLine = (lyricIndex, lyricLineIndex) => {
   });
 };
 
+// 從這一格（含）起到列尾，全部接到上一列的末端；整列都移走時刪掉空列
+const handleJoinPrevLine = (lyricIndex, lyricLineIndex) => {
+  if (lyricIndex === 0) {
+    ElMessage.warning("已經是第一列，前面沒有可以接的列");
+    return;
+  }
+  const prev = allLyrics.value[lyricIndex - 1];
+  const moved = allLyrics.value[lyricIndex].lyrics.splice(lyricLineIndex);
+  // 用「插入時間」新增的空列，lyrics 會是空字串
+  prev.lyrics = [...(prev.lyrics || []), ...moved];
+  if (lyricLineIndex === 0) allLyrics.value.splice(lyricIndex, 1);
+};
+
 const BRACKET_CELLS = () => [
   { cvt: "", ori: "(", color: "#9B59B6", meaning: "" },
   { cvt: "", ori: "", color: "#9B59B6", meaning: "" },
@@ -1405,7 +1459,7 @@ const handleWidthenLyric = (lyricIndex, lyricLineIndex) => {
   if (!el) return;
   const originWidth = el.style.width;
   el.style.width =
-    originWidth === "" ? "162px" : `${parseInt(originWidth) + 50}px`;
+    originWidth === "" ? "162px" : `${parseInt(originWidth) + 100}px`;
 };
 
 // ============================================================
@@ -1558,7 +1612,11 @@ const closePopover = () => {
 const applyRecommendHiragana = (hiragana) => {
   const { lineIndex, lyricIndex } = currentOpenPopover.value;
   const target = allLyrics.value[lineIndex]?.lyrics[lyricIndex];
-  if (target) target.cvt = hiragana;
+  if (target) {
+    target.cvt = hiragana;
+    // 讀音換了，舊的羅馬拼音就不對了；清空後可用「補上羅馬拼音」重新產生
+    target.roma = "";
+  }
   closePopover();
 };
 
@@ -1615,6 +1673,8 @@ const handleCellAction = (name, line, pos, extra) => {
       return handleDeleteLyric(line, pos);
     case "add":
       return handleAddLyric(line, pos);
+    case "joinPrev":
+      return handleJoinPrevLine(line, pos);
     case "merge":
       return handleMergeLyric(line, pos);
     case "split":
@@ -1646,14 +1706,14 @@ const openColorPicker = (lyricIndex, lyricLineIndex) => {
   colorPickerVisible.value = true;
 };
 
-// 整列套用同一顏色
+// 整列套用同一顏色（傳空字串 = 清空整列顏色）
 const handleColorLine = (lineIndex, color) => {
   const line = allLyrics.value[lineIndex];
   if (!line?.lyrics?.length) return;
   line.lyrics.forEach((ly) => {
     if (!ly.gif) ly.color = color;
   });
-  ElMessage.success("整列顏色設定成功");
+  ElMessage.success(color ? "整列顏色設定成功" : "已清空整列顏色");
 };
 
 const applyColor = () => {
@@ -1751,7 +1811,9 @@ const handlePublishSong = async () => {
 
     formData.value.source_id = videoId.value;
     formData.value.source_type = sourceType.value;
-    formData.value.video_url = isCustomSource.value ? videoUrl.value.trim() : "";
+    formData.value.video_url = isCustomSource.value
+      ? videoUrl.value.trim()
+      : "";
     formData.value.thumbnail_url = thumbnailUrl.value.trim();
     formData.value.name = videoTitle.value;
     formData.value.artist = videoChannel.value;
