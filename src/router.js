@@ -64,6 +64,12 @@ const routes = [
     component: () => import("@/views/Backend.vue"),
     meta: { noindex: true },
   },
+  // 註冊 / 登入 / 個人資料；驗證信連結為 /Profile?verify=<token>
+  {
+    path: "/Profile",
+    component: () => import("@/views/Profile.vue"),
+    meta: { noindex: true },
+  },
   // i18n prefix routes (簡易支援 /en/ 前綴)
   { path: "/en", component: () => import("@/views/Home.vue") },
   {
@@ -111,6 +117,11 @@ const routes = [
   {
     path: "/en/VocabStudy/session",
     component: () => import("@/views/VocabStudySession.vue"),
+    meta: { noindex: true },
+  },
+  {
+    path: "/en/Profile",
+    component: () => import("@/views/Profile.vue"),
     meta: { noindex: true },
   },
   // 舊網址相容

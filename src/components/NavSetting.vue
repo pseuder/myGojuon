@@ -3,7 +3,7 @@
 
   <el-popover placement="bottom" :width="233" trigger="hover">
     <div class="flex h-fit flex-col gap-2">
-      <myGoogleLogin />
+      <NavUserMenu />
     </div>
     <template #reference>
       <el-button
@@ -131,7 +131,7 @@ import { ref, watch } from "vue";
 
 import { User, Menu } from "@element-plus/icons-vue";
 import ContactForm from "@/components/ContactForm.vue";
-import myGoogleLogin from "@/components/myGoogleLogin.vue";
+import NavUserMenu from "@/components/NavUserMenu.vue";
 
 import { useSettingsStore } from "@/stores/index.js";
 const settingsStore = useSettingsStore();

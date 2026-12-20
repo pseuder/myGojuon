@@ -10,18 +10,30 @@
         <div>{{ t("left_points") }}: {{ authStore.userPoint }}</div>
 
         <el-button
+          @click="goProfile"
+          type="primary"
+          plain
+          size="small"
+          class="w-full"
+        >
+          {{ t("profile.title") }}
+        </el-button>
+        <el-button
           @click="handleLogout"
           type="danger"
           plain
           size="small"
           class="w-full"
+          style="margin-left: 0"
         >
           {{ t("logout") }}
         </el-button>
       </div>
     </template>
     <template v-else>
-      <GoogleLogin :callback="handleLoginCallback" class="w-full" prompt />
+      <el-button @click="goProfile" type="primary" class="w-full">
+        {{ t("profile.register_login") }}
+      </el-button>
     </template>
   </div>
 </template>
@@ -39,20 +51,14 @@ import { useAuthStore, usePlaylistStore } from "@/stores/index.js";
 const authStore = useAuthStore();
 const playlistStore = usePlaylistStore();
 
-const handleLoginCallback = async (response) => {
-  try {
-    await authStore.login(response.credential);
-    await playlistStore.fetchPlaylists();
-    ElMessage.success(t("login_success"));
-  } catch (error) {
-    console.log(error);
-    if (error.message === "Network Error") {
-      ElMessage.error(t("network_error"));
-    } else {
-      ElMessage.error(t("unexpect_error"));
-    }
-  }
-};
+/*-- router --*/
+import { useRouter } from "vue-router";
+import { useLocalePath } from "@/composables/useLocalePath.js";
+const router = useRouter();
+const localePath = useLocalePath();
+
+// 註冊、登入與個人資料都在 Profile 頁面
+const goProfile = () => router.push(localePath("/Profile"));
 
 const handleLogout = () => {
   authStore.logout();
