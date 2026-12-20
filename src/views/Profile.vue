@@ -99,9 +99,9 @@
         <el-descriptions-item :label="t('profile.joined')">
           {{ user.create_time || "-" }}
         </el-descriptions-item>
-        <el-descriptions-item :label="t('profile.last_login')">
+        <!-- <el-descriptions-item :label="t('profile.last_login')">
           {{ user.last_login || "-" }}
-        </el-descriptions-item>
+        </el-descriptions-item> -->
       </el-descriptions>
 
       <el-button type="danger" plain class="w-full" @click="handleLogout">
