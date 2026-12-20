@@ -329,6 +329,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useLocalePath } from "@/composables/useLocalePath.js";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import {
@@ -353,7 +354,7 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 // 保留 /en 前綴
-const listPath = `${route.path.startsWith("/en/") ? "/en" : ""}/VocabSets`;
+const listPath = useLocalePath()("/VocabSets");
 const authStore = useAuthStore();
 const vocabStore = useVocabStore();
 const { speak, speakingKey } = useGoogleTTS("ja");
@@ -387,7 +388,8 @@ const makeRow = (w = {}) => ({
   uploadingAudio: false,
 });
 
-const translateTarget = () => (locale.value === "en" ? "en" : "zh-TW");
+// 日文介面翻成日文沒有意義，非中文介面一律翻成英文
+const translateTarget = () => (locale.value === "zh-TW" ? "zh-TW" : "en");
 
 // --- 匯入解析 ---
 // 每行一個單字；分隔依序判斷：Tab > 逗號（半形/全形）> 第一個空白（半形/全形）

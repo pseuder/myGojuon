@@ -21,7 +21,7 @@
           class="above-ink"
           :icon="House"
           :title="t('vocab.back_to_list')"
-          @click="router.push(`${localePrefix}/VocabSets`)"
+          @click="router.push(localePath('/VocabSets'))"
           type="warning"
           plain
         />
@@ -389,6 +389,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useLocalePath } from "@/composables/useLocalePath.js";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import {
@@ -434,8 +435,8 @@ const vocabStore = useVocabStore();
 const { speak, speakingKey, stop, unlock } = useGoogleTTS("ja");
 
 // 保留 /en 前綴
-const localePrefix = route.path.startsWith("/en/") ? "/en" : "";
-const setupPath = `${localePrefix}/VocabStudy`;
+const localePath = useLocalePath();
+const setupPath = localePath("/VocabStudy");
 
 // --- 練習狀態 ---
 const phase = ref("study"); // study | result

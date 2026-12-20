@@ -111,7 +111,8 @@ const translate = async (text, seq) => {
   try {
     const res = await MYAPI.post("/translate_japanese", {
       text,
-      target: locale.value === "en" ? "en" : "zh-TW",
+      // 日文介面翻成日文沒有意義，非中文介面一律翻成英文
+      target: locale.value === "zh-TW" ? "zh-TW" : "en",
     });
     if (seq !== requestSeq) return;
     translations.value = res.status === "success" ? res.data : [];

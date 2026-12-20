@@ -8,7 +8,7 @@
           v-if="authStore.isAdmin"
           type="primary"
           :icon="Plus"
-          @click="router.push(`${localePrefix}/VocabSets/create`)"
+          @click="router.push(localePath('/VocabSets/create'))"
         >
         </el-button>
         <el-button
@@ -223,7 +223,8 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
+import { useLocalePath } from "@/composables/useLocalePath.js";
 import { useI18n } from "vue-i18n";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
@@ -240,10 +241,10 @@ import VocabSetDetailDialog from "@/components/vocab/VocabSetDetailDialog.vue";
 const { t } = useI18n();
 const router = useRouter();
 // 保留 /en 前綴
-const localePrefix = useRoute().path.startsWith("/en/") ? "/en" : "";
+const localePath = useLocalePath();
 
 const openEditInNewTab = (id) => {
-  const { href } = router.resolve(`${localePrefix}/VocabSets/${id}/edit`);
+  const { href } = router.resolve(localePath(`/VocabSets/${id}/edit`));
   window.open(href, "_blank");
 };
 const authStore = useAuthStore();
@@ -311,7 +312,7 @@ const goStudy = (setId) => {
     ElMessage.warning(t("vocab.study_login_required"));
     return;
   }
-  const path = `${localePrefix}/VocabStudy`;
+  const path = localePath("/VocabStudy");
   router.push(
     setId == null ? path : { path, query: { sets: String(setId) } },
   );

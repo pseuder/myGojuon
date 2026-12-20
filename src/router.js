@@ -1,8 +1,15 @@
 import { createRouter, createWebHistory } from "vue-router";
+import {
+  LANG_PREFIXES,
+  getPathLang,
+  stripLangPrefix,
+  toLangPath,
+} from "@/composables/useLocalePath.js";
 
 const SITE_BASE = "https://mygojuon.com";
 
-const routes = [
+// 有多語版本的頁面：中文為無前綴網址，另外自動產生 /en、/ja 前綴的路由
+const localizedRoutes = [
   { path: "/", component: () => import("@/views/Home.vue") },
   {
     path: "/WritingPractice",
@@ -22,12 +29,6 @@ const routes = [
     path: "/SongPractice/:uid",
     name: "songPractice",
     component: () => import("@/views/SongPractice.vue"),
-  },
-  {
-    path: "/S/:video_id",
-    name: "songEdit",
-    component: () => import("@/views/SongEdit.vue"),
-    meta: { noindex: true },
   },
   {
     path: "/Tools",
@@ -59,69 +60,38 @@ const routes = [
     component: () => import("@/views/VocabStudySession.vue"),
     meta: { noindex: true },
   },
-  {
-    path: "/Backend",
-    component: () => import("@/views/Backend.vue"),
-    meta: { noindex: true },
-  },
   // 註冊 / 登入 / 個人資料；驗證信連結為 /Profile?verify=<token>
   {
     path: "/Profile",
     component: () => import("@/views/Profile.vue"),
     meta: { noindex: true },
   },
-  // i18n prefix routes (簡易支援 /en/ 前綴)
-  { path: "/en", component: () => import("@/views/Home.vue") },
+];
+
+// 前綴語言的路由：路徑加上前綴，有名稱的路由加上語言後綴（例如 songPracticeJa）避免重名
+const prefixedRoutes = Object.entries(LANG_PREFIXES).flatMap(([lang, prefix]) =>
+  localizedRoutes.map((route) => ({
+    ...route,
+    path: route.path === "/" ? prefix : `${prefix}${route.path}`,
+    ...(route.name && {
+      name: `${route.name}${lang[0].toUpperCase()}${lang.slice(1)}`,
+    }),
+  })),
+);
+
+const routes = [
+  ...localizedRoutes,
+  ...prefixedRoutes,
+  // 只有中文版的頁面（沒有語言之分）
   {
-    path: "/en/WritingPractice",
-    component: () => import("@/views/WritingPractice.vue"),
-  },
-  {
-    path: "/en/ListeningPractice",
-    component: () => import("@/views/ListeningPractice.vue"),
-  },
-  {
-    path: "/en/SongOverview",
-    component: () => import("@/views/SongOverview.vue"),
-    meta: { canonicalQuery: ["artist"] },
-  },
-  {
-    path: "/en/SongPractice/:uid",
-    name: "songPracticeEn",
-    component: () => import("@/views/SongPractice.vue"),
-  },
-  {
-    path: "/en/Tools",
-    component: () => import("@/views/Tools.vue"),
-  },
-  {
-    path: "/en/VocabSets",
-    component: () => import("@/views/VocabSets.vue"),
+    path: "/S/:video_id",
+    name: "songEdit",
+    component: () => import("@/views/SongEdit.vue"),
     meta: { noindex: true },
   },
   {
-    path: "/en/VocabSets/create",
-    component: () => import("@/views/VocabEdit.vue"),
-    meta: { noindex: true },
-  },
-  {
-    path: "/en/VocabSets/:id(\\d+)/edit",
-    component: () => import("@/views/VocabEdit.vue"),
-    meta: { noindex: true },
-  },
-  {
-    path: "/en/VocabStudy",
-    component: () => import("@/views/VocabStudy.vue"),
-    meta: { noindex: true },
-  },
-  {
-    path: "/en/VocabStudy/session",
-    component: () => import("@/views/VocabStudySession.vue"),
-    meta: { noindex: true },
-  },
-  {
-    path: "/en/Profile",
-    component: () => import("@/views/Profile.vue"),
+    path: "/Backend",
+    component: () => import("@/views/Backend.vue"),
     meta: { noindex: true },
   },
   // 舊網址相容
@@ -155,7 +125,7 @@ const setRobotsMeta = (noindex) => {
   }
 };
 
-const EN_PREFIX = /^\/en(?=\/|$)/;
+const OG_LOCALES = { "zh-TW": "zh_TW", en: "en_US", ja: "ja_JP" };
 
 // 取得或建立 <head> 內的單一標籤
 const upsertHead = (selector, create) => {
@@ -167,14 +137,13 @@ const upsertHead = (selector, create) => {
   return el;
 };
 
-// 設定中英文互為 alternate 的 hreflang（只在兩種語言都有對應頁面時輸出）
-const setHreflang = (zhPath, hasEn, search = "") => {
+// 設定各語言互為 alternate 的 hreflang（只在其他語言也有對應頁面時輸出）
+const setHreflang = (zhPath, hasAlternates, search = "") => {
   document.querySelectorAll("link[hreflang]").forEach((el) => el.remove());
-  if (!hasEn) return;
-  const enPath = zhPath === "/" ? "/en" : `/en${zhPath}`;
+  if (!hasAlternates) return;
   [
     ["zh-TW", zhPath],
-    ["en", enPath],
+    ...Object.keys(LANG_PREFIXES).map((lang) => [lang, toLangPath(zhPath, lang)]),
     ["x-default", zhPath],
   ].forEach(([lang, path]) => {
     const link = document.createElement("link");
@@ -200,14 +169,13 @@ router.afterEach((to) => {
   const noindex = Boolean(to.meta.noindex);
   setRobotsMeta(noindex);
 
-  const isEn = EN_PREFIX.test(to.path);
-  const zhPath = to.path.replace(EN_PREFIX, "") || "/";
+  const zhPath = stripLangPrefix(to.path);
 
   upsertHead('meta[property="og:locale"]', () => {
     const m = document.createElement("meta");
     m.setAttribute("property", "og:locale");
     return m;
-  }).setAttribute("content", isEn ? "en_US" : "zh_TW");
+  }).setAttribute("content", OG_LOCALES[getPathLang(to.path)]);
 
   if (noindex) {
     document.querySelector('link[rel="canonical"]')?.remove();
@@ -218,16 +186,17 @@ router.afterEach((to) => {
   // 只保留路由宣告為「內容不同」的 query（例如歌手頁 ?artist=），其餘參數一律略過
   const search = buildCanonicalSearch(to);
 
-  // canonical 指向自己：中英文是不同語言的頁面，不是重複內容
+  // canonical 指向自己：各語言是不同語言的頁面，不是重複內容
   upsertHead('link[rel="canonical"]', () => {
     const l = document.createElement("link");
     l.rel = "canonical";
     return l;
   }).setAttribute("href", `${SITE_BASE}${to.path}${search}`);
 
-  const enPath = zhPath === "/" ? "/en" : `/en${zhPath}`;
-  const hasEn = router.resolve(enPath).name !== "notFound";
-  setHreflang(zhPath, hasEn, search);
+  // 前綴路由由 localizedRoutes 一起產生，有英文版就代表各語言版本都有
+  const hasAlternates =
+    router.resolve(toLangPath(zhPath, "en")).name !== "notFound";
+  setHreflang(zhPath, hasAlternates, search);
 });
 
 export default router;

@@ -26,3 +26,13 @@
   font-style: normal;
   font-display: swap;
 }
+
+/* 同名字型以後宣告者優先，上面的組合會先用 TW 字型畫漢字。
+ * 日文內容另外用這個名稱，讓 JP 字型優先（見 style.css 的 :lang(ja)）。 */
+@font-face {
+  font-family: "LINE Seed JP";
+  src: url("/fonts/LINESeedJP_OTF_Rg.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}

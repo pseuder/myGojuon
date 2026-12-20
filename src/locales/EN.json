@@ -5,12 +5,10 @@
     "keywords": "Japanese Gojuon, Hiragana, Katakana, 50 Sounds, Japanese Learning, Japanese Pronunciation, Handwriting Practice, AI Recognition, Dakuten, Handakuten, Yoon, Japanese Teaching, Online Learning, Stylus"
   },
   "meta1": {
-    "title": "Handwriting Practice | Japanese Gojuon Learning Website",
     "description": "Use writing or a stylus, along with Japanese pronunciation, to practice handwriting the hiragana, katakana, voiced sounds (dakuon), semi-voiced sounds (handakuon), and contracted sounds (yōon) of the Japanese 50 sounds (gojūon).",
     "keywords": "Gojūon, gojūon learning, gojūon practice, hiragana, katakana, dakuon, handakuon, yōon"
   },
   "meta2": {
-    "title": "Listening Practice | Japanese Gojuon Learning Website",
     "description": "Use writing or a stylus, along with Japanese pronunciation, to practice listening the hiragana, katakana, voiced sounds (dakuon), semi-voiced sounds (handakuon), and contracted sounds (yōon) of the Japanese 50 sounds (gojūon).",
     "keywords": "Gojūon, gojūon learning, gojūon practice, hiragana, katakana, dakuon, handakuon, yōon"
   },
@@ -112,7 +110,7 @@
   "logout_success": "Logout Success",
   "logout_fail": "Logout Failure",
   "songs": "songs",
-  "supports_stylus": "Press the left and right keys to switch words \n  You can write directly with a stylus \n If your stylus gets stuck, please turn off the iPad Scrolling feature",
+  "supports_stylus": "Press the left and right keys to switch words \n  You can write directly with a stylus \n If your stylus gets stuck, please turn off the iPad Scribble feature",
   "keyboard_shortcuts": "Shortcuts",
   "keyboard_shortcuts_hint": "A: Previous Line   S: Loop Line   D: Next Line\nZ: -5s  X: Play/Pause  C: +5s",
   "click_kana": "Lyric Pronunciation",

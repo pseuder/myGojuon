@@ -17,34 +17,18 @@
     </template>
   </el-popover>
 
-  <el-popover placement="bottom" :width="200" trigger="hover">
+  <el-popover placement="bottom" :width="236" trigger="hover">
     <div class="flex flex-col gap-2">
       <!-- 切換語言 -->
-      <div class="flex items-center gap-2">
-        <span class="w-[88px] shrink-0 text-sm">{{ t("language") }}</span>
-        <el-switch
+      <div class="flex flex-col gap-1">
+        <span class="text-sm">{{ t("language") }}</span>
+        <el-segmented
           :model-value="locale"
-          @update:model-value="handleLanguageSelect"
-          style="
-            width: 100% !important;
-            --el-switch-on-color: #13ce66;
-            --el-switch-off-color: blueviolet;
-          "
-          width="100%"
-          size="large"
-          active-value="zh-TW"
-          inactive-value="en"
-          active-text="中文"
-          inactive-text="English"
-          inline-prompt
-        >
-          <template #active-action>
-            <span class="custom-active-action"></span>
-          </template>
-          <template #inactive-action>
-            <span class="custom-inactive-action"></span>
-          </template>
-        </el-switch>
+          :options="languageOptions"
+          block
+          class="language-segmented"
+          @change="handleLanguageSelect"
+        />
       </div>
 
       <!-- 鼠標樣式 -->
@@ -152,6 +136,13 @@ const route = useRoute();
 const showContactForm = ref(false);
 const showFloatingButton = ref(true);
 
+// 語言名稱固定用各語言自己的寫法，切換到任何語言都看得懂
+const languageOptions = [
+  { label: "中文", value: "zh-TW" },
+  { label: "English", value: "en" },
+  { label: "日本語", value: "ja" },
+];
+
 const cursorThemes = [
   { value: "reze", label: "Reze" },
   { value: "doro", label: "Doro" },
@@ -227,3 +218,12 @@ const handleResetWebsite = () => {
   });
 };
 </script>
+
+<style scoped>
+.language-segmented {
+  --el-segmented-item-selected-bg-color: #13ce66;
+}
+.language-segmented :deep(.el-segmented__item) {
+  padding: 0 4px;
+}
+</style>

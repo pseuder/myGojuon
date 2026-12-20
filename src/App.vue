@@ -1,4 +1,5 @@
 <template>
+  <el-config-provider :locale="elLocale">
   <div class="h-full w-full">
     <NavBar />
 
@@ -21,12 +22,23 @@
       </div>
     </main>
   </div>
+  </el-config-provider>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, watch, toRef } from "vue";
 import { useRoute } from "vue-router";
+import { stripLangPrefix } from "@/composables/useLocalePath.js";
 import NavBar from "@/components/NavBar.vue";
+
+/*-- Element Plus 元件內建文字跟著介面語言切換 --*/
+import { useI18n } from "vue-i18n";
+import elZhTw from "element-plus/es/locale/lang/zh-tw";
+import elEn from "element-plus/es/locale/lang/en";
+import elJa from "element-plus/es/locale/lang/ja";
+const EL_LOCALES = { "zh-TW": elZhTw, en: elEn, ja: elJa };
+const { locale } = useI18n();
+const elLocale = computed(() => EL_LOCALES[locale.value] ?? elZhTw);
 
 /*-- 全域設定 --*/
 import { useSettingsStore, useAuthStore } from "@/stores/index.js";
@@ -59,7 +71,7 @@ const isSongLayout = computed(() => route.path.includes("/SongPractice"));
 
 // 只有單字集列表本身，不含 /VocabSets/create、/VocabSets/:id/edit
 const isVocabSetsList = computed(() =>
-  /^(\/en)?\/VocabSets\/?$/.test(route.path),
+  /^\/VocabSets\/?$/.test(stripLangPrefix(route.path)),
 );
 
 // 頁面自己分配高度（內部區塊各自捲動），外框撐滿可視高度

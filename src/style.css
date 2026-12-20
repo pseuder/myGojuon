@@ -66,6 +66,14 @@ html,
   font-family: "LINE Seed", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
+/* 日文介面（<html lang="ja">）與標了 lang="ja" 的區塊：漢字優先用日文字形 */
+html:lang(ja) body,
+html:lang(ja) #app,
+[lang="ja"] {
+  font-family:
+    "LINE Seed JP", "LINE Seed", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
 /* 供 Teleport 進來的固定元素（如歌曲頁底部控制列）定位用 */
 #app {
   position: relative;

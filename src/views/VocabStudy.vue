@@ -7,7 +7,7 @@
       </h1> -->
       <el-button
         :icon="House"
-        @click="router.push(`${localePrefix}/VocabSets`)"
+        @click="router.push(localePath('/VocabSets'))"
         type="primary"
         plain
       >
@@ -207,6 +207,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useLocalePath } from "@/composables/useLocalePath.js";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import { VideoPlay, House, View } from "@element-plus/icons-vue";
@@ -232,7 +233,7 @@ const router = useRouter();
 const authStore = useAuthStore();
 const vocabStore = useVocabStore();
 // 保留 /en 前綴
-const localePrefix = route.path.startsWith("/en/") ? "/en" : "";
+const localePath = useLocalePath();
 // 只用來在點擊當下啟用音訊（AudioContext 全站共用，到練習頁仍有效）
 const { unlock } = useGoogleTTS("ja");
 
@@ -314,7 +315,7 @@ const handleStart = async () => {
       committed: 0,
       round: 0,
     });
-    router.push(`${localePrefix}/VocabStudy/session`);
+    router.push(localePath("/VocabStudy/session"));
   } catch (err) {
     ElMessage.error(err.message);
   } finally {
