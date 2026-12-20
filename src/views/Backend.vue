@@ -87,7 +87,7 @@
               show-overflow-tooltip
             >
               <template #default="{ row }">
-                {{ formatCell(row[col]) }}
+                {{ formatCell(row[col], col) }}
               </template>
             </el-table-column>
           </el-table>
@@ -543,6 +543,11 @@ const handleSongDelete = (row) => {
 // ========================================
 
 const viewTabs = [
+  {
+    name: "v_users",
+    label: "使用者列表",
+    columnWidths: { email: 220 },
+  },
   { name: "v_songs", label: "歌曲統計" },
   { name: "v_song_logs", label: "歌曲瀏覽紀錄" },
   { name: "v_song_logs_usa", label: "歌曲瀏覽紀錄(美國)" },
@@ -555,7 +560,7 @@ const viewTabs = [
     name: "v_feedbacks",
     label: "意見回饋",
     defaultColumnWidth: 100,
-    columnWidths: { content: 600, create_time: 170, feedback_email: 160 },
+    columnWidths: { content: 600, feedback_email: 160 },
   },
   { name: "v_contact_logs", label: "聯絡紀錄" },
   { name: "v_special_activity_logs", label: "特殊活動紀錄" },
@@ -634,15 +639,35 @@ const usageTrendTabs = [
   { name: "trend_song", view: "v_song_logs", label: "歌曲用量趨勢" },
 ];
 
+// 時間欄位（例：2026-12-20 11:43:37）固定給足寬度，手機上表格橫向捲動時也不會被截斷
+const TIME_COLUMN_RE = /(_time|_at|^last_login)$/;
+const TIME_COLUMN_WIDTH = 190;
+
 // 欄寬至少能容納標題文字，避免表頭換行導致表頭高度改變、捲軸錯位
 const columnMinWidth = (view, col) => {
-  const configured = view.columnWidths?.[col] ?? view.defaultColumnWidth ?? 140;
+  const configured =
+    view.columnWidths?.[col] ??
+    (TIME_COLUMN_RE.test(col) ? TIME_COLUMN_WIDTH : null) ??
+    view.defaultColumnWidth ??
+    140;
   const labelWidth = col.length * 9 + 40;
   return Math.max(configured, labelWidth);
 };
 
-const formatCell = (value) => {
+// 國家代碼（Cloudflare CF-IPCountry）加上中文名稱，例：TW 台灣
+const regionNames = new Intl.DisplayNames(["zh-TW"], { type: "region" });
+const formatCountry = (code) => {
+  try {
+    const name = regionNames.of(code);
+    return name && name !== code ? `${code} ${name}` : code;
+  } catch {
+    return code; // XX（未知）、T1（Tor）等非標準代碼
+  }
+};
+
+const formatCell = (value, col) => {
   if (value === null || value === undefined) return "";
+  if (col === "country" && value) return formatCountry(value);
   if (typeof value === "boolean") return value ? "是" : "否";
   return value;
 };
