@@ -34,27 +34,41 @@
       <!-- 鼠標樣式 -->
       <div class="items-center gap-2">
         <span class="w-[88px] shrink-0 text-sm">{{ t("cursor_style") }}</span>
-        <div class="gap-2">
-          <el-space wrap>
-            <button
-              v-for="theme in cursorThemes"
-              :key="theme.value"
-              type="button"
-              class="flex flex-1 items-center justify-center rounded border p-1 transition-colors"
-              :class="
-                settingsStore.cursorTheme === theme.value
-                  ? 'border-[#13ce66]'
-                  : 'border-gray-200'
-              "
-              :title="theme.label"
-              @click="handleCursorThemeChange(theme.value)"
+        <div class="grid grid-cols-6 gap-1">
+          <button
+            v-for="theme in cursorThemes"
+            :key="theme.value"
+            type="button"
+            class="flex items-center justify-center rounded border py-1 transition-colors"
+            :class="
+              settingsStore.cursorTheme === theme.value
+                ? 'border-[#13ce66]'
+                : 'border-gray-200'
+            "
+            :title="theme.value === 'default' ? t('cursor_default') : theme.label"
+            @click="handleCursorThemeChange(theme.value)"
+          >
+            <!-- 預設：系統原生鼠標，沒有對應圖片 -->
+            <svg
+              v-if="theme.value === 'default'"
+              viewBox="0 0 24 24"
+              class="h-6 w-6"
+              aria-hidden="true"
             >
-              <img
-                :src="`/cursors/${theme.value}/default.png`"
-                class="h-6 w-6 object-contain"
+              <path
+                d="M6 3v16l4-3.8 2.6 5.8 2.8-1.2-2.6-5.7H18.5z"
+                fill="#fff"
+                stroke="#000"
+                stroke-width="1.5"
+                stroke-linejoin="round"
               />
-            </button>
-          </el-space>
+            </svg>
+            <img
+              v-else
+              :src="`/cursors/${theme.value}/default.png`"
+              class="h-6 w-6 object-contain"
+            />
+          </button>
         </div>
       </div>
 
@@ -144,6 +158,7 @@ const languageOptions = [
 ];
 
 const cursorThemes = [
+  { value: "default" },
   { value: "reze", label: "Reze" },
   { value: "doro", label: "Doro" },
   { value: "rana", label: "Rana" },

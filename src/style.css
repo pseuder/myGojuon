@@ -7,46 +7,56 @@
 @reference "tailwindcss";
 
 :root {
-  --cursor-default: url("/cursors/doro/default.png");
-  --cursor-cross: url("/cursors/doro/cross.png");
-  --cursor-crosshair: url("/cursors/doro/crosshair.png");
-  --cursor-help: url("/cursors/doro/help.png");
-  --cursor-not-allowed: url("/cursors/doro/not-allowed.png");
-  --cursor-pointer: url("/cursors/doro/pointer.png");
+  --cursor-default: url("/cursors/doro/default.png"), auto;
+  --cursor-cross: url("/cursors/doro/cross.png"), pointer;
+  --cursor-crosshair: url("/cursors/doro/crosshair.png"), crosshair;
+  --cursor-help: url("/cursors/doro/help.png"), help;
+  --cursor-not-allowed: url("/cursors/doro/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/doro/pointer.png"), pointer;
+}
+
+/* 預設：不套用自訂圖片，使用系統原生鼠標 */
+:root[data-cursor-theme="default"] {
+  --cursor-default: auto;
+  --cursor-cross: pointer;
+  --cursor-crosshair: crosshair;
+  --cursor-help: help;
+  --cursor-not-allowed: not-allowed;
+  --cursor-pointer: pointer;
 }
 
 :root[data-cursor-theme="reze"] {
-  --cursor-default: url("/cursors/reze/default.png");
-  --cursor-cross: url("/cursors/reze/cross.png");
-  --cursor-crosshair: url("/cursors/reze/crosshair.png");
-  --cursor-help: url("/cursors/reze/help.png");
-  --cursor-not-allowed: url("/cursors/reze/not-allowed.png");
-  --cursor-pointer: url("/cursors/reze/pointer.png");
+  --cursor-default: url("/cursors/reze/default.png"), auto;
+  --cursor-cross: url("/cursors/reze/cross.png"), pointer;
+  --cursor-crosshair: url("/cursors/reze/crosshair.png"), crosshair;
+  --cursor-help: url("/cursors/reze/help.png"), help;
+  --cursor-not-allowed: url("/cursors/reze/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/reze/pointer.png"), pointer;
 }
 
 :root[data-cursor-theme="rana"] {
-  --cursor-default: url("/cursors/rana/default.png");
-  --cursor-cross: url("/cursors/rana/cross.png");
-  --cursor-crosshair: url("/cursors/rana/crosshair.png");
-  --cursor-help: url("/cursors/rana/help.png");
-  --cursor-not-allowed: url("/cursors/rana/not-allowed.png");
-  --cursor-pointer: url("/cursors/rana/pointer.png");
+  --cursor-default: url("/cursors/rana/default.png"), auto;
+  --cursor-cross: url("/cursors/rana/cross.png"), pointer;
+  --cursor-crosshair: url("/cursors/rana/crosshair.png"), crosshair;
+  --cursor-help: url("/cursors/rana/help.png"), help;
+  --cursor-not-allowed: url("/cursors/rana/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/rana/pointer.png"), pointer;
 }
 :root[data-cursor-theme="lucy"] {
-  --cursor-default: url("/cursors/lucy/default.png");
-  --cursor-cross: url("/cursors/lucy/cross.png");
-  --cursor-crosshair: url("/cursors/lucy/crosshair.png");
-  --cursor-help: url("/cursors/lucy/help.png");
-  --cursor-not-allowed: url("/cursors/lucy/not-allowed.png");
-  --cursor-pointer: url("/cursors/lucy/pointer.png");
+  --cursor-default: url("/cursors/lucy/default.png"), auto;
+  --cursor-cross: url("/cursors/lucy/cross.png"), pointer;
+  --cursor-crosshair: url("/cursors/lucy/crosshair.png"), crosshair;
+  --cursor-help: url("/cursors/lucy/help.png"), help;
+  --cursor-not-allowed: url("/cursors/lucy/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/lucy/pointer.png"), pointer;
 }
 :root[data-cursor-theme="zutomayo"] {
-  --cursor-default: url("/cursors/zutomayo/default.png");
-  --cursor-cross: url("/cursors/zutomayo/cross.png");
-  --cursor-crosshair: url("/cursors/zutomayo/crosshair.png");
-  --cursor-help: url("/cursors/zutomayo/help.png");
-  --cursor-not-allowed: url("/cursors/zutomayo/not-allowed.png");
-  --cursor-pointer: url("/cursors/zutomayo/pointer.png");
+  --cursor-default: url("/cursors/zutomayo/default.png"), auto;
+  --cursor-cross: url("/cursors/zutomayo/cross.png"), pointer;
+  --cursor-crosshair: url("/cursors/zutomayo/crosshair.png"), crosshair;
+  --cursor-help: url("/cursors/zutomayo/help.png"), help;
+  --cursor-not-allowed: url("/cursors/zutomayo/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/zutomayo/pointer.png"), pointer;
 }
 body,
 html,
@@ -62,7 +72,7 @@ html,
   touch-action: manipulation;
   -webkit-touch-callout: none;
   overflow: hidden;
-  cursor: var(--cursor-default), auto;
+  cursor: var(--cursor-default);
   font-family: "LINE Seed", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
@@ -91,25 +101,25 @@ button,
 .el-checkbox__input,
 .el-select__wrapper,
 .el-switch__core {
-  cursor: var(--cursor-cross), pointer !important;
+  cursor: var(--cursor-cross) !important;
 }
 
 .cursor-pointer,
 .hover\:cursor-pointer:hover,
 .kana-clickable:hover {
-  cursor: var(--cursor-cross), pointer !important;
+  cursor: var(--cursor-cross) !important;
 }
 
 .el-button.is-disabled {
-  cursor: var(--cursor-not-allowed), not-allowed !important;
+  cursor: var(--cursor-not-allowed) !important;
 }
 
 canvas {
-  cursor: var(--cursor-crosshair), crosshair !important;
+  cursor: var(--cursor-crosshair) !important;
 }
 
 #pen-info {
-  cursor: var(--cursor-help), help !important;
+  cursor: var(--cursor-help) !important;
   color: blueviolet;
   font-weight: bold;
   font-size: 22px;
@@ -117,7 +127,7 @@ canvas {
 }
 
 #ai-recognition-button {
-  cursor: var(--cursor-pointer), pointer !important;
+  cursor: var(--cursor-pointer) !important;
 }
 
 .el-menu {

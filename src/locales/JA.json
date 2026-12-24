@@ -137,6 +137,7 @@
   "text_waterfall": "流れる文字",
   "language": "言語",
   "cursor_style": "カーソル",
+  "cursor_default": "デフォルト",
   "reset_website": "サイトをリセット",
   "reset_preference": "設定をリセット",
   "reset_preference_confirm": "設定をリセットするとサイトが初期状態に戻りますが、獲得済みのポイントやプレイリストは削除されません。",

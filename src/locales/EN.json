@@ -137,6 +137,7 @@
   "text_waterfall": "Textfall",
   "language": "Language",
   "cursor_style": "Cursor Style",
+  "cursor_default": "Default",
   "reset_website": "Reset Website",
   "reset_preference": "Reset Preference",
   "reset_preference_confirm": "Resetting preference history will only initialize the website; it will not delete existing points or playlists.",
