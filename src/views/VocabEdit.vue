@@ -125,8 +125,8 @@
                 <button
                   type="button"
                   class="-ml-1 shrink-0 rounded-full p-1 text-xs hover:bg-indigo-100"
-                  :class="overrideSet.has(speechKey(row)) ? 'text-amber-500' : 'text-gray-300'"
-                  :title="overrideSet.has(speechKey(row)) ? t('vocab.custom_audio') : t('vocab.upload_audio')"
+                  :class="overrideKey(row) ? 'text-amber-500' : 'text-gray-300'"
+                  :title="overrideKey(row) ? t('vocab.custom_audio') : t('vocab.upload_audio')"
                 >
                   <el-icon v-if="row.uploadingAudio" class="is-loading"><Loading /></el-icon>
                   <el-icon v-else><Microphone /></el-icon>
@@ -140,10 +140,10 @@
                       {{ t("vocab.google_audio") }}
                     </el-dropdown-item>
                     <el-dropdown-item command="upload" :icon="Upload">
-                      {{ overrideSet.has(speechKey(row)) ? t("vocab.replace_audio") : t("vocab.upload_audio") }}
+                      {{ overrideKey(row) ? t("vocab.replace_audio") : t("vocab.upload_audio") }}
                     </el-dropdown-item>
                     <el-dropdown-item
-                      v-if="overrideSet.has(speechKey(row))"
+                      v-if="overrideKey(row)"
                       command="delete"
                       :icon="Delete"
                     >
@@ -346,6 +346,7 @@ import {
 } from "@element-plus/icons-vue";
 import { useAuthStore, useVocabStore } from "@/stores/index.js";
 import { useGoogleTTS, clearTTSCache } from "@/composables/useGoogleTTS.js";
+import { kataToHira, vocabSpeechText } from "@/utils/vocabSpeech.js";
 import RubyWord from "@/components/vocab/RubyWord.vue";
 
 const MAX_WORDS = 500;
@@ -435,14 +436,19 @@ const handleImport = async () => {
 const isKana = (text) => /^[぀-ゟー\s]*$/.test(text);
 const kanjiTokens = (row) => row.tokens.filter((tk) => tk.cvt || !isKana(tk.ori));
 
-// 發音以標記的假名為主；原文改過還沒重轉時用原文
+// 原文改過還沒重轉時，舊的假名不能用
 const speechText = (row) =>
-  (row.word.trim() === row.convertedWord && row.kana) || row.word;
+  vocabSpeechText(row.word, row.word.trim() === row.convertedWord ? row.kana : "");
 
 // --- 自訂發音 ---
-// 覆寫以「實際送去發音的文字」為準，學習頁播放 kana || word 時也對得上
+// 覆寫以「實際送去發音的文字」為準，學習頁用同一個 vocabSpeechText 才對得上
 const speechKey = (row) => speechText(row).trim();
 const overrideSet = ref(new Set());
+// 目前生效的覆寫是哪個字；片假名單字以前用平假名存，後端仍會沿用（見 find_tts_override）
+const overrideKey = (row) => {
+  const text = speechKey(row);
+  return [text, kataToHira(text)].find((k) => overrideSet.value.has(k));
+};
 const audioInput = ref(null);
 let audioTargetRow = null;
 
@@ -467,10 +473,12 @@ const handleAudioCommand = async (cmd, row) => {
     Object.assign(googleDialog, { visible: true, row, target: text, source: text, blob: null });
     return;
   }
+  const key = overrideKey(row);
+  if (!key) return;
   row.uploadingAudio = true;
   try {
-    await vocabStore.deleteTtsOverride(text, "ja");
-    overrideSet.value.delete(text);
+    await vocabStore.deleteTtsOverride(key, "ja");
+    overrideSet.value.delete(key);
     overrideSet.value = new Set(overrideSet.value);
     clearTTSCache();
     ElMessage.success(t("vocab.audio_deleted"));
@@ -591,7 +599,7 @@ const onReadingChange = (row) => {
 
 // 段落沒有標讀音時，讀音就是它自己（片假名轉平假名）
 const tokenReading = (tk) =>
-  tk.cvt || tk.ori.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  tk.cvt || kataToHira(tk.ori);
 
 // 兩段都沒有讀音（純假名）就不必合併
 const canMerge = (row, idx) => {
