@@ -155,6 +155,16 @@
                 >
                 <el-checkbox v-model="formData.is_fanchant">應援</el-checkbox>
               </div>
+              <!-- 來源資訊（練習頁有填才顯示） -->
+              <el-input
+                v-for="item in SONG_REFS"
+                :key="item.field"
+                v-model="formData[item.field]"
+                clearable
+                placeholder="輸入網址或說明（選填）"
+              >
+                <template #prepend>{{ t(item.labelKey) }}</template>
+              </el-input>
               <div class="flex gap-2">
                 <el-input
                   v-model="formData.remark"
@@ -688,6 +698,7 @@ import axios from "axios";
 import { useI18n } from "vue-i18n";
 import { useApi } from "@/composables/useApi.js";
 import { ICON_TAGS, appendTag } from "@/utils/songTags.js";
+import { SONG_REFS } from "@/utils/songRefs.js";
 import LyricCell from "@/components/LyricCell.vue";
 import {
   LYRIC_GIFS,
@@ -732,6 +743,9 @@ const formData = ref({
   original: "",
   converted: "",
   remark: "",
+  video_ref: "",
+  lyrics_ref: "",
+  fanchant_ref: "",
 });
 
 // ============================================================
@@ -1897,6 +1911,9 @@ const loadVideoFromApi = async (videoIdParam) => {
       videoChannel.value = data.artists || "";
       tag.value = data.tags || "";
       formData.value.remark = data.remark || "";
+      SONG_REFS.forEach(({ field }) => {
+        formData.value[field] = data[field] || "";
+      });
       // 還原公開狀態，避免編輯隱藏歌曲後再發布時變成公開
       formData.value.is_public = data.is_public ?? true;
       formData.value.is_fanchant = Boolean(data.is_fanchant);
@@ -2043,6 +2060,8 @@ watch(
     videoUrl,
     thumbnailUrl,
     () => formData.value.is_fanchant,
+    () => formData.value.remark,
+    () => SONG_REFS.map(({ field }) => formData.value[field]).join("\n"),
   ],
   () => {
     isDirty.value = true;

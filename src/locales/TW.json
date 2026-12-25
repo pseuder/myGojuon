@@ -131,6 +131,11 @@
   "last_song_and_replay": "已是此歌手的最後一首歌，將從頭播放目前歌曲",
   "search_placeholder": "搜尋歌名、備註",
   "fanchant": "應援",
+  "song_refs": {
+    "video": "影片來源",
+    "lyrics": "歌詞參考",
+    "fanchant": "應援參考"
+  },
   "song_tags": {
     "chorus": "合唱",
     "dance": "特殊舞蹈",

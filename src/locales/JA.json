@@ -131,6 +131,11 @@
   "last_song_and_replay": "このアーティストの最後の曲です。最初から再生します",
   "search_placeholder": "曲名やメモで検索",
   "fanchant": "応援",
+  "song_refs": {
+    "video": "動画の出典",
+    "lyrics": "歌詞の参考元",
+    "fanchant": "応援の参考元"
+  },
   "song_tags": {
     "chorus": "合唱",
     "dance": "特別な振り付け",

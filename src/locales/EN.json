@@ -131,6 +131,11 @@
   "last_song_and_replay": "This is the last song by this artist. Will replay from the beginning",
   "search_placeholder": "Search song name or notes",
   "fanchant": "Fanchant",
+  "song_refs": {
+    "video": "Video source",
+    "lyrics": "Lyrics reference",
+    "fanchant": "Fanchant reference"
+  },
   "song_tags": {
     "chorus": "Sing-along",
     "dance": "Special dance",

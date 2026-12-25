@@ -83,7 +83,29 @@
 
         <!-- 功能列 -->
         <div class="mt-2 flex shrink-0 flex-col gap-2">
-          <el-alert v-if="currentVideo.remark" type="success">
+          <!-- 來源資訊：有填才顯示，一筆一個 -->
+          <el-alert
+            v-for="item in songRefs"
+            :key="item.field"
+            class="song-note"
+            type="success"
+          >
+            <p class="break-all">
+              {{ t(item.labelKey) }}:
+              <template v-for="(part, i) in item.parts" :key="i">
+                <a
+                  v-if="part.isLink"
+                  :href="part.value"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline"
+                  >{{ part.value }}</a
+                >
+                <template v-else>{{ part.value }}</template>
+              </template>
+            </p>
+          </el-alert>
+          <el-alert v-if="currentVideo.remark" class="song-note" type="success">
             <p class="wrap-break-word">
               {{ currentVideo.remark }}
             </p>
@@ -674,6 +696,7 @@ import { useLocalePath } from "@/composables/useLocalePath.js";
 import { useKanaAudio, splitKanaUnits } from "@/composables/useKanaAudio.js";
 import { gifUrl, gifSize } from "@/utils/lyricGifs.js";
 import { parseTags } from "@/utils/songTags.js";
+import { SONG_REFS, splitLinks } from "@/utils/songRefs.js";
 import ContactForm from "@/components/ContactForm.vue";
 import SongTag from "@/components/SongTag.vue";
 
@@ -697,6 +720,12 @@ const videoId = computed(() => route.params.uid);
 const uid = route.params.uid;
 const videoData = ref(null);
 const currentVideo = computed(() => videoData.value);
+const songRefs = computed(() =>
+  SONG_REFS.map((item) => ({
+    ...item,
+    parts: splitLinks(currentVideo.value?.[item.field]),
+  })).filter((item) => item.parts.length),
+);
 
 const isLoading = ref(false);
 
@@ -1913,6 +1942,16 @@ onUnmounted(() => {
   100% {
     background-position: 0% 50%;
   }
+}
+
+/* 來源資訊與備註：不被 flex 壓扁而裁掉文字，右側留空間給關閉鈕 */
+.song-note {
+  flex-shrink: 0;
+  padding: 4px 40px 4px 16px;
+}
+
+.song-note :deep(.el-alert__close-btn) {
+  top: 8px;
 }
 
 /* 當前歌詞底色：用 hex 而非 Tailwind v4 的 oklch，舊版電視瀏覽器不支援 oklch */
