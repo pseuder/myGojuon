@@ -51,6 +51,11 @@ app.use(i18n);
 // 網址決定介面語言：/en、/ja 開頭為英文、日文；有多語對應頁的中文網址則切回中文。
 // 只有中文版的頁面（例如後台）沒有語言之分，沿用使用者目前的語言設定。
 router.beforeEach((to) => {
+  // 從已安裝的 PWA 開啟（manifest 的 start_url）：沿用上次的語言，不因為 "/" 被切回中文
+  if (to.path === "/" && to.query.source === "pwa") {
+    return { path: toLangPath("/", settingsStore.language), replace: true };
+  }
+
   let lang = getPathLang(to.path);
   if (
     lang === DEFAULT_LANG &&
@@ -74,3 +79,9 @@ app.use(vue3GoogleLogin, {
 
 /* Mount */
 app.mount("#app");
+
+/* PWA：註冊 service worker（只在正式打包時生效） */
+import { registerSW } from "virtual:pwa-register";
+registerSW({
+  onRegisterError: (error) => console.warn("Service worker 註冊失敗：", error),
+});
