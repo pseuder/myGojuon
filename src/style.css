@@ -58,6 +58,39 @@
   --cursor-not-allowed: url("/cursors/zutomayo/not-allowed.png"), not-allowed;
   --cursor-pointer: url("/cursors/zutomayo/pointer.png"), pointer;
 }
+:root[data-cursor-theme="femme"] {
+  --cursor-default: url("/cursors/femme/default.png"), auto;
+  --cursor-cross: url("/cursors/femme/cross.png"), pointer;
+  --cursor-crosshair: url("/cursors/femme/crosshair.png"), crosshair;
+  --cursor-help: url("/cursors/femme/help.png"), help;
+  --cursor-not-allowed: url("/cursors/femme/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/femme/pointer.png"), pointer;
+}
+:root[data-cursor-theme="saki"] {
+  --cursor-default: url("/cursors/saki/default.png"), auto;
+  --cursor-cross: url("/cursors/saki/cross.png"), pointer;
+  --cursor-crosshair: url("/cursors/saki/crosshair.png"), crosshair;
+  --cursor-help: url("/cursors/saki/help.png"), help;
+  --cursor-not-allowed: url("/cursors/saki/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/saki/pointer.png"), pointer;
+}
+:root[data-cursor-theme="reimu"] {
+  --cursor-default: url("/cursors/reimu/default.png"), auto;
+  --cursor-cross: url("/cursors/reimu/cross.png"), pointer;
+  --cursor-crosshair: url("/cursors/reimu/crosshair.png"), crosshair;
+  --cursor-help: url("/cursors/reimu/help.png"), help;
+  --cursor-not-allowed: url("/cursors/reimu/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/reimu/pointer.png"), pointer;
+}
+/* Rem：座標為點擊點，對準指尖與十字中心 */
+:root[data-cursor-theme="rem"] {
+  --cursor-default: url("/cursors/rem/default.png"), auto;
+  --cursor-cross: url("/cursors/rem/cross.png") 4 0, pointer;
+  --cursor-crosshair: url("/cursors/rem/crosshair.png") 6 6, crosshair;
+  --cursor-help: url("/cursors/rem/help.png"), help;
+  --cursor-not-allowed: url("/cursors/rem/not-allowed.png"), not-allowed;
+  --cursor-pointer: url("/cursors/rem/pointer.png"), pointer;
+}
 body,
 html,
 #app {

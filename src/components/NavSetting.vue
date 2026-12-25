@@ -34,7 +34,7 @@
       <!-- 鼠標樣式 -->
       <div class="items-center gap-2">
         <span class="w-[88px] shrink-0 text-sm">{{ t("cursor_style") }}</span>
-        <div class="grid grid-cols-6 gap-1">
+        <div class="grid grid-cols-5 gap-1">
           <button
             v-for="theme in cursorThemes"
             :key="theme.value"
@@ -164,6 +164,10 @@ const cursorThemes = [
   { value: "rana", label: "Rana" },
   { value: "lucy", label: "Lucy" },
   { value: "zutomayo", label: "Zutomayo" },
+  { value: "femme", label: "Femme" },
+  { value: "saki", label: "Saki" },
+  { value: "reimu", label: "Reimu" },
+  { value: "rem", label: "Rem" },
 ];
 
 watch(locale, (newValue) => {
