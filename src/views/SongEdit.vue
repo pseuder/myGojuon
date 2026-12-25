@@ -1912,7 +1912,18 @@ const isTypingTarget = (el) =>
   el instanceof HTMLElement &&
   (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
 
+// 點過的按鈕會留著焦點，之後按 Enter / 空白鍵瀏覽器會再點它一次（例如重複新增列），
+// 所以擋掉按鈕的鍵盤觸發。對話框內的按鈕保留，仍可用 Enter 確認。
+// Enter 在 keypress 觸發點擊、空白鍵在 keyup 觸發，兩個事件都要擋
+const blockButtonKeyClick = (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const button = event.target.closest?.("button");
+  if (!button || button.closest(".el-dialog, .el-message-box")) return;
+  event.preventDefault();
+};
+
 const handleKeyPress = (event) => {
+  blockButtonKeyClick(event);
   if (isTypingTarget(event.target)) return;
   switch (event.key.toLowerCase()) {
     case "enter":
@@ -2068,6 +2079,7 @@ onMounted(async () => {
   getApiKey();
 
   window.addEventListener("keypress", handleKeyPress, true);
+  window.addEventListener("keyup", blockButtonKeyClick, true);
   window.addEventListener("keydown", handleHistoryKeydown, true);
   window.addEventListener("beforeunload", beforeUnloadHandler);
 
@@ -2082,6 +2094,7 @@ onUnmounted(() => {
   mobileQuery.removeEventListener("change", updateIsMobile);
   clearTimeout(historyTimer);
   window.removeEventListener("keypress", handleKeyPress, true);
+  window.removeEventListener("keyup", blockButtonKeyClick, true);
   window.removeEventListener("keydown", handleHistoryKeydown, true);
   window.removeEventListener("beforeunload", beforeUnloadHandler);
 });
