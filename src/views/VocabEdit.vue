@@ -108,7 +108,7 @@
                 class="shrink-0 rounded-full p-1 hover:bg-indigo-100"
                 :title="t('tools.speak')"
                 :disabled="!row.word"
-                @click="speak(speechText(row), row.key)"
+                @click="speak(rowSpeech(row), row.key)"
               >
                 <img
                   :src="speakingKey === row.key ? '/images/volume2.png' : '/images/volume.png'"
@@ -119,14 +119,14 @@
               <!-- 自訂發音：覺得音調怪時上傳正確的音檔取代自動發音 -->
               <el-dropdown
                 trigger="click"
-                :disabled="!speechKey(row)"
+                :disabled="!rowSpeech(row).text"
                 @command="(cmd) => handleAudioCommand(cmd, row)"
               >
                 <button
                   type="button"
                   class="-ml-1 shrink-0 rounded-full p-1 text-xs hover:bg-indigo-100"
-                  :class="overrideKey(row) ? 'text-amber-500' : 'text-gray-300'"
-                  :title="overrideKey(row) ? t('vocab.custom_audio') : t('vocab.upload_audio')"
+                  :class="rowOverride(row) ? 'text-amber-500' : 'text-gray-300'"
+                  :title="rowOverride(row) ? t('vocab.custom_audio') : t('vocab.upload_audio')"
                 >
                   <el-icon v-if="row.uploadingAudio" class="is-loading"><Loading /></el-icon>
                   <el-icon v-else><Microphone /></el-icon>
@@ -134,16 +134,16 @@
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item disabled class="!text-xs">
-                      {{ t("vocab.audio_hint", { text: speechKey(row) }) }}
+                      {{ t("vocab.audio_hint", { text: speechLabel(rowSpeech(row)) }) }}
                     </el-dropdown-item>
                     <el-dropdown-item command="google" :icon="Download">
                       {{ t("vocab.google_audio") }}
                     </el-dropdown-item>
                     <el-dropdown-item command="upload" :icon="Upload">
-                      {{ overrideKey(row) ? t("vocab.replace_audio") : t("vocab.upload_audio") }}
+                      {{ rowOverride(row) ? t("vocab.replace_audio") : t("vocab.upload_audio") }}
                     </el-dropdown-item>
                     <el-dropdown-item
-                      v-if="overrideKey(row)"
+                      v-if="rowOverride(row)"
                       command="delete"
                       :icon="Delete"
                     >
@@ -274,7 +274,7 @@
         >
           <div class="flex flex-col gap-3">
             <div class="text-sm text-gray-600">
-              {{ t("vocab.google_audio_target", { text: googleDialog.target }) }}
+              {{ t("vocab.google_audio_target", { text: speechLabel(googleDialog.target) }) }}
             </div>
             <div class="flex gap-2">
               <el-input
@@ -346,7 +346,13 @@ import {
 } from "@element-plus/icons-vue";
 import { useAuthStore, useVocabStore } from "@/stores/index.js";
 import { useGoogleTTS, clearTTSCache } from "@/composables/useGoogleTTS.js";
-import { kataToHira, vocabSpeechText } from "@/utils/vocabSpeech.js";
+import {
+  findOverride,
+  isSameOverride,
+  kataToHira,
+  overrideTarget,
+  vocabSpeech,
+} from "@/utils/vocabSpeech.js";
 import RubyWord from "@/components/vocab/RubyWord.vue";
 
 const MAX_WORDS = 500;
@@ -437,32 +443,29 @@ const isKana = (text) => /^[぀-ゟー\s]*$/.test(text);
 const kanjiTokens = (row) => row.tokens.filter((tk) => tk.cvt || !isKana(tk.ori));
 
 // 原文改過還沒重轉時，舊的假名不能用
-const speechText = (row) =>
-  vocabSpeechText(row.word, row.word.trim() === row.convertedWord ? row.kana : "");
+const rowSpeech = (row) =>
+  vocabSpeech(row.word, row.word.trim() === row.convertedWord ? row.kana : "");
 
 // --- 自訂發音 ---
-// 覆寫以「實際送去發音的文字」為準，學習頁用同一個 vocabSpeechText 才對得上
-const speechKey = (row) => speechText(row).trim();
-const overrideSet = ref(new Set());
-// 目前生效的覆寫是哪個字；片假名單字以前用平假名存，後端仍會沿用（見 find_tts_override）
-const overrideKey = (row) => {
-  const text = speechKey(row);
-  return [text, kataToHira(text)].find((k) => overrideSet.value.has(k));
-};
+// 顯示用：風景（ふうけい）；讀音就是原文時不重複顯示
+const speechLabel = ({ text, reading } = {}) =>
+  reading && reading !== kataToHira(text) ? `${text}（${reading}）` : text;
+const overrides = ref([]); // [{ text, reading }]
+const rowOverride = (row) => findOverride(overrides.value, rowSpeech(row));
 const audioInput = ref(null);
 let audioTargetRow = null;
 
 const loadOverrides = async () => {
   try {
-    overrideSet.value = new Set(await vocabStore.listTtsOverrides("ja"));
+    overrides.value = await vocabStore.listTtsOverrides("ja");
   } catch {
     // 拿不到清單只是不顯示標記，不影響編輯
   }
 };
 
 const handleAudioCommand = async (cmd, row) => {
-  const text = speechKey(row);
-  if (!text) return;
+  const speech = rowSpeech(row);
+  if (!speech.text) return;
   if (cmd === "upload") {
     audioTargetRow = row;
     audioInput.value.value = "";
@@ -470,16 +473,21 @@ const handleAudioCommand = async (cmd, row) => {
     return;
   }
   if (cmd === "google") {
-    Object.assign(googleDialog, { visible: true, row, target: text, source: text, blob: null });
+    Object.assign(googleDialog, {
+      visible: true,
+      row,
+      target: overrideTarget(speech),
+      source: speech.text,
+      blob: null,
+    });
     return;
   }
-  const key = overrideKey(row);
-  if (!key) return;
+  const target = rowOverride(row);
+  if (!target) return;
   row.uploadingAudio = true;
   try {
-    await vocabStore.deleteTtsOverride(key, "ja");
-    overrideSet.value.delete(key);
-    overrideSet.value = new Set(overrideSet.value);
+    await vocabStore.deleteTtsOverride(target, "ja");
+    overrides.value = overrides.value.filter((o) => !isSameOverride(o, target));
     clearTTSCache();
     ElMessage.success(t("vocab.audio_deleted"));
   } catch (err) {
@@ -492,7 +500,7 @@ const handleAudioCommand = async (cmd, row) => {
 const googleDialog = reactive({
   visible: false,
   row: null,
-  target: "", // 覆寫哪個字的發音
+  target: { text: "", reading: "" }, // 覆寫哪個字的發音
   source: "", // 送去 Google 翻譯念的文字
   blob: null,
   loading: false,
@@ -544,19 +552,22 @@ const onAudioFileChange = async (e) => {
   const row = audioTargetRow;
   audioTargetRow = null;
   if (!file || !row) return;
-  saveOverride(row, speechKey(row), file);
+  saveOverride(row, overrideTarget(rowSpeech(row)), file);
 };
 
 // 存成自訂發音並播一次確認；回傳是否成功
-const saveOverride = async (row, text, file) => {
+const saveOverride = async (row, target, file) => {
   row.uploadingAudio = true;
   try {
-    await vocabStore.uploadTtsOverride(text, file, "ja");
-    overrideSet.value = new Set(overrideSet.value).add(text);
+    await vocabStore.uploadTtsOverride(target, file, "ja");
+    overrides.value = [
+      ...overrides.value.filter((o) => !isSameOverride(o, target)),
+      target,
+    ];
     clearTTSCache();
     ElMessage.success(t("vocab.audio_uploaded"));
     stopPreview();
-    speak(text, row.key);
+    speak(target, row.key);
     return true;
   } catch (err) {
     ElMessage.error(err.message);

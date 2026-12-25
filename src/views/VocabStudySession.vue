@@ -404,7 +404,7 @@ import {
 } from "@element-plus/icons-vue";
 import { useAuthStore, useVocabStore } from "@/stores/index.js";
 import { useGoogleTTS } from "@/composables/useGoogleTTS.js";
-import { vocabSpeechText } from "@/utils/vocabSpeech.js";
+import { vocabSpeech } from "@/utils/vocabSpeech.js";
 import RubyWord from "@/components/vocab/RubyWord.vue";
 import VocabWritingPad from "@/components/vocab/VocabWritingPad.vue";
 import {
@@ -488,7 +488,7 @@ const hasRuby = computed(() => {
 
 const speakCurrent = () => {
   const card = current.value;
-  if (card) speak(vocabSpeechText(card.word, card.kana), card.vocab_word_id);
+  if (card) speak(vocabSpeech(card.word, card.kana), card.vocab_word_id);
 };
 
 // 自動播放：換到下一個單字時念出發音；剛打開開關時念目前這張
@@ -524,10 +524,10 @@ const runCommute = async () => {
     !commutePaused.value;
   const card = current.value;
   if (!card) return;
-  const word = [vocabSpeechText(card.word, card.kana), "ja"];
+  const word = [vocabSpeech(card.word, card.kana), "ja"];
   // 背面念中文意思；沒有意思時退回念日文
   const meaning = card.meaning?.trim() ? [card.meaning, "zh-TW"] : word;
-  for (const [face, times, [text, lang]] of [
+  for (const [face, times, [content, lang]] of [
     [false, frontTimes.value || 0, word],
     [true, backTimes.value || 0, meaning],
   ]) {
@@ -536,7 +536,7 @@ const runCommute = async () => {
     for (let i = 0; i < times; i++) {
       if (!alive()) return;
       stop();
-      await speak(text, card.vocab_word_id, lang);
+      await speak(content, card.vocab_word_id, lang);
       if (!alive()) return;
       await sleep(COMMUTE_GAP_MS);
     }

@@ -169,9 +169,11 @@ export const useVocabStore = defineStore("vocab", () => {
   };
 
   // --- 手動覆寫發音（管理員） ---
-  const ttsOverrideForm = (text, lang, file) => {
+  // target：{ text, reading }；reading 為 null 表示舊格式（只以文字為準）
+  const ttsOverrideForm = ({ text, reading }, lang, file) => {
     const form = new FormData();
     form.append("text", text);
+    if (reading) form.append("reading", reading);
     form.append("lang", lang);
     if (file) form.append("file", file);
     return form;
@@ -180,8 +182,8 @@ export const useVocabStore = defineStore("vocab", () => {
   const listTtsOverrides = async (lang = "ja") =>
     unwrap(await MYAPI.get("/tts_overrides", { lang })) ?? [];
 
-  const uploadTtsOverride = async (text, file, lang = "ja") =>
-    unwrap(await MYAPI.post("/upload_tts_override", ttsOverrideForm(text, lang, file)));
+  const uploadTtsOverride = async (target, file, lang = "ja") =>
+    unwrap(await MYAPI.post("/upload_tts_override", ttsOverrideForm(target, lang, file)));
 
   /** 取得 Google 翻譯網頁的發音（Blob）；後端失敗時回的是 JSON 錯誤 */
   const fetchGoogleTranslateTts = async (text, lang = "ja") => {
@@ -194,8 +196,8 @@ export const useVocabStore = defineStore("vocab", () => {
     return blob;
   };
 
-  const deleteTtsOverride = async (text, lang = "ja") =>
-    unwrap(await MYAPI.post("/delete_tts_override", ttsOverrideForm(text, lang)));
+  const deleteTtsOverride = async (target, lang = "ja") =>
+    unwrap(await MYAPI.post("/delete_tts_override", ttsOverrideForm(target, lang)));
 
   return {
     sets,

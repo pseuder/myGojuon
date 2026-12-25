@@ -204,13 +204,20 @@ const waitRunning = (ctx, isAlive) =>
     check();
   });
 
+// 要念的內容：{ text, reading, lang }；reading（假名）可省略，用來指定日文讀音
+const ttsUrl = ({ text, reading, lang }) => {
+  const params = new URLSearchParams({ q: text, lang });
+  if (reading) params.set("reading", reading);
+  return `${TTS_URL}?${params}`;
+};
+
 // 已解碼的音訊快取，重複點同一個字不必重新下載
 const bufferCache = new Map();
-const loadBuffer = async (ctx, text, lang) => {
-  // 同一段文字在不同語言念法不同（例如漢字），快取要分開
-  const cacheKey = `${lang}|${text}`;
+const loadBuffer = async (ctx, chunk) => {
+  // 同一段文字在不同語言、不同讀音下念法不同，快取以完整網址區分
+  const cacheKey = ttsUrl(chunk);
   if (bufferCache.has(cacheKey)) return bufferCache.get(cacheKey);
-  const res = await fetch(`${TTS_URL}?${new URLSearchParams({ q: text, lang })}`);
+  const res = await fetch(cacheKey);
   if (!res.ok) throw new Error(`TTS ${res.status}`);
   const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
   if (bufferCache.size >= BUFFER_CACHE_SIZE) {
@@ -252,8 +259,10 @@ export const useGoogleTTS = (lang = "ja") => {
   };
 
   // Google 播放失敗（被擋、離線）時改用瀏覽器內建語音
-  const speakWithBrowser = (text, voiceLang) =>
+  const speakWithBrowser = (chunk) =>
     new Promise((resolve) => {
+      // 內建語音不能另外指定讀音，直接念假名才不會念錯
+      const text = chunk.reading || chunk.text;
       const synth = window.speechSynthesis;
       if (!synth) return resolve();
       let timer = null;
@@ -262,7 +271,7 @@ export const useGoogleTTS = (lang = "ja") => {
         resolve();
       };
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = BROWSER_LANGS[voiceLang] || voiceLang;
+      utter.lang = BROWSER_LANGS[chunk.lang] || chunk.lang;
       utter.onend = finish;
       utter.onerror = finish;
       timer = setTimeout(
@@ -275,8 +284,8 @@ export const useGoogleTTS = (lang = "ja") => {
     });
 
   // 回傳 false 表示播放期間被 stop() 中斷
-  const playChunk = async (ctx, text, mySession, voiceLang) => {
-    const buffer = await loadBuffer(ctx, text, voiceLang);
+  const playChunk = async (ctx, chunk, mySession) => {
+    const buffer = await loadBuffer(ctx, chunk);
     if (mySession !== session) return false;
     const running = await waitRunning(ctx, () => mySession === session);
     if (mySession !== session) return false;
@@ -337,7 +346,7 @@ export const useGoogleTTS = (lang = "ja") => {
   };
 
   // 用已解鎖的 <audio> 播放；回傳 false 表示被 stop() 中斷，播不出來則 reject
-  const playWithElement = (text, voiceLang) =>
+  const playWithElement = (chunk) =>
     new Promise((resolve, reject) => {
       const el = mediaEl;
       let timer = null;
@@ -385,13 +394,13 @@ export const useGoogleTTS = (lang = "ja") => {
       el.addEventListener("error", onError);
       el.addEventListener("durationchange", arm);
       document.addEventListener("visibilitychange", onVisible);
-      el.src = `${TTS_URL}?${new URLSearchParams({ q: text, lang: voiceLang })}`;
+      el.src = ttsUrl(chunk);
       arm();
       start();
     });
 
   // 依序嘗試 Web Audio → <audio> → 瀏覽器內建語音；回傳 false 表示被 stop() 中斷
-  const speakChunk = async (chunk, mySession, voiceLang) => {
+  const speakChunk = async (chunk, mySession) => {
     const alive = () => mySession === session;
     // 回前景後還沒有觸碰可以重建 context 時，舊 context 不可靠，直接走 <audio>
     for (
@@ -402,7 +411,7 @@ export const useGoogleTTS = (lang = "ja") => {
       const ctx = audioCtx;
       try {
         if (!ctx) throw new Error("Web Audio not supported");
-        return await playChunk(ctx, chunk, mySession, voiceLang);
+        return await playChunk(ctx, chunk, mySession);
       } catch {
         if (!alive()) return false;
         // 播到一半 context 被重建：用新的 context 重播這一段
@@ -412,16 +421,19 @@ export const useGoogleTTS = (lang = "ja") => {
     }
     if (mediaState === "unlocked") {
       try {
-        return await playWithElement(chunk, voiceLang);
+        return await playWithElement(chunk);
       } catch {
         if (!alive()) return false;
       }
     }
-    await speakWithBrowser(chunk, voiceLang);
+    await speakWithBrowser(chunk);
     return alive();
   };
 
-  const speak = async (text, key = text, voiceLang = lang) => {
+  // content 可以是文字，或 { text, reading } 指定日文讀音
+  const speak = async (content, key = content, voiceLang = lang) => {
+    const { text, reading } =
+      typeof content === "string" ? { text: content } : (content ?? {});
     // 再點一次同一個喇叭 = 停止；但如果上次播放被中斷過，就當成重播
     const wasSame = speakingKey.value === key && !interrupted;
     interrupted = false;
@@ -431,9 +443,12 @@ export const useGoogleTTS = (lang = "ja") => {
     getAudioContext();
     const mySession = session;
     speakingKey.value = key;
-    for (const chunk of splitText(text)) {
+    // 有指定讀音時不切段，否則原文與讀音會對不上
+    const chunks = reading ? [text] : splitText(text);
+    for (const part of chunks) {
+      const chunk = { text: part, reading, lang: voiceLang };
       if (mySession !== session) return;
-      if (!(await speakChunk(chunk, mySession, voiceLang))) return;
+      if (!(await speakChunk(chunk, mySession))) return;
     }
     if (mySession === session) speakingKey.value = null;
   };

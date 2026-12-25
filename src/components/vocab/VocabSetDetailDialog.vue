@@ -73,6 +73,7 @@ import { ElMessage } from "element-plus";
 import { useAuthStore, useVocabStore } from "@/stores/index.js";
 import { useGoogleTTS } from "@/composables/useGoogleTTS.js";
 import { useApi } from "@/composables/useApi.js";
+import { vocabSpeech } from "@/utils/vocabSpeech.js";
 import RubyWord from "@/components/vocab/RubyWord.vue";
 
 const props = defineProps({
@@ -89,7 +90,7 @@ const MYAPI = useApi();
 
 // 點擊喇叭播放單字發音並記錄活動（訪客也會記錄；再點一次停止時不記錄）
 const handleSpeak = (w) => {
-  speak(w.kana || w.word, w.vocab_word_id);
+  speak(vocabSpeech(w.word, w.kana), w.vocab_word_id);
   if (speakingKey.value !== w.vocab_word_id) return;
   MYAPI.post("/activity_log", {
     c1: "vocab",
