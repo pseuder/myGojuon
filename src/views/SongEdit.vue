@@ -142,6 +142,19 @@
                   placeholder="輸入標籤(用,分隔)"
                 />
               </div>
+              <!-- 圖案標籤（點擊加到標籤欄）＋應援標記 -->
+              <div class="flex flex-wrap items-center gap-2">
+                <el-button
+                  v-for="item in ICON_TAGS"
+                  :key="item.icon"
+                  size="small"
+                  style="margin-left: 0"
+                  :title="`加入標籤：${t(item.labelKey)}`"
+                  @click="tag = appendTag(tag, item.icon)"
+                  >{{ item.icon }}</el-button
+                >
+                <el-checkbox v-model="formData.is_fanchant">應援</el-checkbox>
+              </div>
               <div class="flex gap-2">
                 <el-input
                   v-model="formData.remark"
@@ -672,7 +685,9 @@ import {
 } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import axios from "axios";
+import { useI18n } from "vue-i18n";
 import { useApi } from "@/composables/useApi.js";
+import { ICON_TAGS, appendTag } from "@/utils/songTags.js";
 import LyricCell from "@/components/LyricCell.vue";
 import {
   LYRIC_GIFS,
@@ -686,6 +701,7 @@ import {
   PLAYER_STATE,
 } from "@/utils/videoSource.js";
 const MYAPI = useApi();
+const { t } = useI18n();
 
 import { useRoute } from "vue-router";
 const route = useRoute();
@@ -712,6 +728,7 @@ const formData = ref({
   artist: "",
   tags: "",
   is_public: true,
+  is_fanchant: false,
   original: "",
   converted: "",
   remark: "",
@@ -1880,6 +1897,9 @@ const loadVideoFromApi = async (videoIdParam) => {
       videoChannel.value = data.artists || "";
       tag.value = data.tags || "";
       formData.value.remark = data.remark || "";
+      // 還原公開狀態，避免編輯隱藏歌曲後再發布時變成公開
+      formData.value.is_public = data.is_public ?? true;
+      formData.value.is_fanchant = Boolean(data.is_fanchant);
       originalLyrics.value = data.original || "";
       if (data.converted?.trim()) {
         try {
@@ -2014,7 +2034,16 @@ const beforeUnloadHandler = (event) => {
 // Watch
 // ============================================================
 watch(
-  [videoId, videoTitle, videoChannel, tag, sourceType, videoUrl, thumbnailUrl],
+  [
+    videoId,
+    videoTitle,
+    videoChannel,
+    tag,
+    sourceType,
+    videoUrl,
+    thumbnailUrl,
+    () => formData.value.is_fanchant,
+  ],
   () => {
     isDirty.value = true;
   },

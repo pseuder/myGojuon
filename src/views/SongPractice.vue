@@ -22,9 +22,11 @@
             v-if="currentVideo.tags"
             class="mb-4 flex flex-wrap items-center gap-2"
           >
-            <template v-for="tag in currentVideo.tags?.split(',')" :key="tag">
-              <el-tag type="info">{{ tag }}</el-tag>
-            </template>
+            <SongTag
+              v-for="tag in parseTags(currentVideo.tags)"
+              :key="tag"
+              :tag="tag"
+            />
           </div>
         </div>
 
@@ -671,7 +673,9 @@ import { useApi } from "@/composables/useApi.js";
 import { useLocalePath } from "@/composables/useLocalePath.js";
 import { useKanaAudio, splitKanaUnits } from "@/composables/useKanaAudio.js";
 import { gifUrl, gifSize } from "@/utils/lyricGifs.js";
+import { parseTags } from "@/utils/songTags.js";
 import ContactForm from "@/components/ContactForm.vue";
+import SongTag from "@/components/SongTag.vue";
 
 /*-- store --*/
 import {

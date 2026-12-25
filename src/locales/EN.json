@@ -130,6 +130,12 @@
   "play_next_song": "Playing next",
   "last_song_and_replay": "This is the last song by this artist. Will replay from the beginning",
   "search_placeholder": "Search song name or notes",
+  "fanchant": "Fanchant",
+  "song_tags": {
+    "chorus": "Sing-along",
+    "dance": "Special dance",
+    "towel": "Towel swinging"
+  },
   "views": "YT Views",
   "publish_date": "YT Publish Date",
   "loading_more_videos": "Loading more videos...",

@@ -130,6 +130,12 @@
   "play_next_song": "即將播放下一首",
   "last_song_and_replay": "已是此歌手的最後一首歌，將從頭播放目前歌曲",
   "search_placeholder": "搜尋歌名、備註",
+  "fanchant": "應援",
+  "song_tags": {
+    "chorus": "合唱",
+    "dance": "特殊舞蹈",
+    "towel": "甩毛巾"
+  },
   "views": "YT觀看數",
   "publish_date": "YT發布日期",
   "loading_more_videos": "載入更多影片中...",

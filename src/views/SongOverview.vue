@@ -430,6 +430,7 @@ import {
   Upload,
 } from "@element-plus/icons-vue";
 import VideoCard from "@/components/VideoCard.vue";
+import { findIconTags } from "@/utils/songTags.js";
 import { useLocalePath } from "@/composables/useLocalePath.js";
 
 /*-- router --*/
@@ -534,7 +535,13 @@ const getSortedVideos = (tab) => {
     ? tab.videos.filter((video) => {
         const nameMatch = video.song_name?.toLowerCase().includes(searchTerm);
         const tagsMatch = video.tags?.toLowerCase().includes(searchTerm);
-        return nameMatch || tagsMatch;
+        // 圖案標籤與應援標記也能用顯示的文字搜尋（例如「合唱」找到 🎤）
+        const labels = findIconTags(video.tags).map((item) => t(item.labelKey));
+        if (video.is_fanchant) labels.push(t("fanchant"));
+        const labelsMatch = labels.some((label) =>
+          label.toLowerCase().includes(searchTerm),
+        );
+        return nameMatch || tagsMatch || labelsMatch;
       })
     : [...tab.videos];
 

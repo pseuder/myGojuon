@@ -1,5 +1,15 @@
 <template>
-  <el-card class="w-full p-0 sm:w-80 md:w-96" shadow="hover">
+  <el-card
+    class="relative w-full overflow-hidden p-0 sm:w-80 md:w-96"
+    shadow="hover"
+  >
+    <!-- 右上角斜標籤：應援歌曲 -->
+    <span
+      v-if="video.is_fanchant"
+      class="pointer-events-none absolute top-[22px] right-[-36px] z-10 w-[140px] rotate-45 bg-amber-500 text-center text-sm leading-6 font-bold tracking-wider text-white shadow-sm"
+    >
+      {{ t("fanchant") }}
+    </span>
     <div class="p-4">
       <a
         :href="url"
@@ -49,15 +59,12 @@
       <!-- 歌單操作 -->
       <div class="mt-3 flex items-center justify-end gap-2">
         <div class="flex grow gap-2">
-          <el-tag
-            v-for="tag in video.tags?.split(',') ?? []"
+          <SongTag
+            v-for="tag in parseTags(video.tags)"
             :key="tag"
-            :class="{
-              'border-transparent bg-transparent': !video.tags,
-            }"
+            :tag="tag"
             type="success"
-            >{{ tag }}</el-tag
-          >
+          />
         </div>
 
         <!-- 我的最愛 -->
@@ -152,6 +159,8 @@
 <script setup>
 import { ref } from "vue";
 import { songThumbnailUrl } from "@/utils/videoSource.js";
+import { parseTags } from "@/utils/songTags.js";
+import SongTag from "@/components/SongTag.vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import {

@@ -130,6 +130,12 @@
   "play_next_song": "次の曲を再生",
   "last_song_and_replay": "このアーティストの最後の曲です。最初から再生します",
   "search_placeholder": "曲名やメモで検索",
+  "fanchant": "応援",
+  "song_tags": {
+    "chorus": "合唱",
+    "dance": "特別な振り付け",
+    "towel": "タオル回し"
+  },
   "views": "YT再生回数",
   "publish_date": "YT公開日",
   "loading_more_videos": "動画を読み込み中…",
