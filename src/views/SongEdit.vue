@@ -142,8 +142,9 @@
                   placeholder="輸入標籤(用,分隔)"
                 />
               </div>
-              <!-- 圖案標籤（點擊加到標籤欄）＋應援標記 -->
+              <!-- 應援標記＋圖案標籤（點擊加到標籤欄） -->
               <div class="flex flex-wrap items-center gap-2">
+                <el-checkbox v-model="formData.is_fanchant" style="margin-right: 0">應援</el-checkbox>
                 <el-button
                   v-for="item in ICON_TAGS"
                   :key="item.icon"
@@ -153,7 +154,6 @@
                   @click="tag = appendTag(tag, item.icon)"
                   >{{ item.icon }}</el-button
                 >
-                <el-checkbox v-model="formData.is_fanchant">應援</el-checkbox>
               </div>
               <!-- 來源資訊（練習頁有填才顯示） -->
               <el-input
