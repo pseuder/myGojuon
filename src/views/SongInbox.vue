@@ -37,10 +37,37 @@
         <el-button v-if="editing" @click="resetForm">取消修改</el-button>
       </el-form>
 
-      <h2 class="text-xl font-bold">清單（待處理 {{ pendingCount }} 首）</h2>
+      <h2 class="text-xl font-bold">清單</h2>
+      <div class="flex flex-wrap items-center gap-2">
+        <el-radio-group v-model="statusFilter">
+          <el-radio-button
+            v-for="(label, status) in STATUS_LABELS"
+            :key="status"
+            :value="status"
+          >
+            {{ label }} {{ countOf(status) }}
+          </el-radio-button>
+        </el-radio-group>
+        <!-- 待補歌詞是自動收集的，數量多，可只看一位歌手（依觀看數排序） -->
+        <el-select
+          v-if="statusFilter === 'collected'"
+          v-model="artistFilter"
+          class="!w-56"
+          placeholder="全部歌手"
+          clearable
+          filterable
+        >
+          <el-option
+            v-for="[artist, count] in collectedArtists"
+            :key="artist"
+            :label="`${artist}（${count}）`"
+            :value="artist"
+          />
+        </el-select>
+      </div>
       <ul v-loading="isLoading" class="flex min-h-16 flex-col gap-2">
         <li
-          v-for="song in songs"
+          v-for="song in shownSongs"
           :key="song.source_id"
           class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-3"
         >
@@ -55,7 +82,13 @@
             >
             <div v-else class="font-bold">{{ titleOf(song) }}</div>
             <div class="text-sm text-gray-600">
-              {{ song.artist }}・{{ lineCount(song.lyrics) }} 行・
+              {{ song.artist }}・
+              <template v-if="song.status === 'collected'">
+                {{ KIND_LABELS[song.kind] || song.kind }}・{{
+                  formatViews(song.views)
+                }}・
+              </template>
+              <template v-else>{{ lineCount(song.lyrics) }} 行・</template>
               <a
                 class="underline"
                 :href="`https://www.youtube.com/watch?v=${song.source_id}`"
@@ -64,12 +97,18 @@
                 >{{ song.source_id }}</a
               >
             </div>
-            <div v-if="!song.video_title" class="text-sm text-red-700">
+            <div
+              v-if="song.status === 'collected'"
+              class="text-sm text-gray-500"
+            >
+              {{ song.video_title }}
+            </div>
+            <div v-else-if="!song.video_title" class="text-sm text-red-700">
               查不到影片標題，請確認 ID
             </div>
           </div>
-          <el-tag :type="song.status === 'pending' ? 'warning' : 'success'">
-            {{ song.status === "pending" ? "待處理" : "已處理" }}
+          <el-tag :type="STATUS_TAG_TYPES[song.status]">
+            {{ STATUS_LABELS[song.status] }}
           </el-tag>
           <el-tag
             v-if="isOnSite(song)"
@@ -78,7 +117,9 @@
             {{ song.is_public ? "公開" : "未公開" }}
           </el-tag>
           <div>
-            <el-button size="small" @click="edit(song)">修改</el-button>
+            <el-button size="small" @click="edit(song)">
+              {{ song.status === "collected" ? "補歌詞" : "修改" }}
+            </el-button>
             <el-button size="small" type="danger" plain @click="remove(song)">
               刪除
             </el-button>
@@ -125,8 +166,44 @@ const isSaving = ref(false);
 const lineCount = (text) => text.split("\n").filter((l) => l.trim()).length;
 const titleOf = (song) => song.name || song.video_title || song.source_id;
 const isOnSite = (song) => typeof song.is_public === "boolean";
-const pendingCount = computed(
-  () => songs.value.filter((s) => s.status === "pending").length,
+
+// collected：collect_songs.py 自動收集、還沒有歌詞；補上歌詞儲存後變成 pending
+const STATUS_LABELS = {
+  pending: "待處理",
+  collected: "待補歌詞",
+  published: "已處理",
+};
+const STATUS_TAG_TYPES = {
+  pending: "warning",
+  collected: "info",
+  published: "success",
+};
+const KIND_LABELS = {
+  official_mv: "官方 MV",
+  official: "官方",
+  cover: "Cover",
+};
+const statusFilter = ref("pending");
+const artistFilter = ref("");
+const countOf = (status) =>
+  songs.value.filter((s) => s.status === status).length;
+const formatViews = (views) =>
+  views == null ? "" : `${Number(views).toLocaleString()} 次觀看`;
+const collectedArtists = computed(() => {
+  const counts = new Map();
+  for (const s of songs.value)
+    if (s.status === "collected")
+      counts.set(s.artist, (counts.get(s.artist) || 0) + 1);
+  return [...counts];
+});
+const shownSongs = computed(() =>
+  songs.value.filter(
+    (s) =>
+      s.status === statusFilter.value &&
+      (s.status !== "collected" ||
+        !artistFilter.value ||
+        s.artist === artistFilter.value),
+  ),
 );
 
 // 後端錯誤一律是 HTTP 200，要看 status
@@ -206,12 +283,13 @@ const edit = async (song) => {
 };
 
 const remove = async (song) => {
-  if (!(await confirm(`從清單刪除「${titleOf(song)}」？刪除後無法復原。`)))
-    return;
+  const message =
+    song.status === "collected"
+      ? `不收錄「${titleOf(song)}」？之後不會再自動收集這支影片。`
+      : `從清單刪除「${titleOf(song)}」？刪除後無法復原。`;
+  if (!(await confirm(message))) return;
   try {
-    await call(
-      api.post("/delete_song_queue", { source_id: song.source_id }),
-    );
+    await call(api.post("/delete_song_queue", { source_id: song.source_id }));
     if (editing.value === song.source_id) resetForm();
     ElMessage.success("已刪除");
     await fetchSongs();
