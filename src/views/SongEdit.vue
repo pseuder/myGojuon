@@ -1041,9 +1041,51 @@ const parseTimeToSeconds = (timeString) => {
   return 0;
 };
 
+// 跟隨練習頁（/SongPractice）的播放時間：另一個分頁／視窗播同一首歌時，
+// 這裡的高亮行與捲動改以對方的時間為準，方便雙螢幕校正
+const SYNC_FRESH_MS = 1500;
+const playbackChannel =
+  typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel("mygojuon-playback")
+    : null;
+let syncTime = null; // 練習頁最後送來的時間（秒）
+let syncAt = 0;
+let localTimeAtSync = null;
+const isFollowingRemote = ref(false);
+if (playbackChannel) {
+  playbackChannel.onmessage = ({ data }) => {
+    if (!data || data.videoId !== videoId.value) return;
+    if (typeof data.time !== "number") return;
+    syncTime = data.time;
+    syncAt = Date.now();
+  };
+}
+
+// 目前該用哪個時間：練習頁還在送就用它的；它停了之後維持在最後位置，
+// 直到本頁自己的播放器有動作才交還
+const resolveCurrentTime = () => {
+  const local = player?.getCurrentTime ? player.getCurrentTime() : null;
+  if (syncTime === null) return local;
+  if (Date.now() - syncAt < SYNC_FRESH_MS) {
+    localTimeAtSync = local;
+    isFollowingRemote.value = true;
+    return syncTime;
+  }
+  isFollowingRemote.value = false;
+  if (
+    local !== null &&
+    localTimeAtSync !== null &&
+    Math.abs(local - localTimeAtSync) > 0.3
+  ) {
+    syncTime = null;
+    return local;
+  }
+  return syncTime;
+};
+
 const updateCurrentLyric = () => {
-  if (!player || !player.getCurrentTime) return;
-  const currentTime = player.getCurrentTime();
+  const currentTime = resolveCurrentTime();
+  if (currentTime === null) return;
   for (let i = 0; i < allLyrics.value.length; i++) {
     const nextTime =
       i < allLyrics.value.length - 1
@@ -1055,7 +1097,8 @@ const updateCurrentLyric = () => {
     ) {
       if (currentLyricIndex.value !== i) {
         currentLyricIndex.value = i;
-        if (autoScroll.value) scrollToCurrentLyric(i);
+        if (autoScroll.value || isFollowingRemote.value)
+          scrollToCurrentLyric(i);
       }
       break;
     }
@@ -2154,6 +2197,7 @@ onMounted(async () => {
 onUnmounted(() => {
   playerGen++;
   clearInterval(lyricTimer);
+  playbackChannel?.close();
   destroyPlayer();
   mobileQuery.removeEventListener("change", updateIsMobile);
   clearTimeout(historyTimer);

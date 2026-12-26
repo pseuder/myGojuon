@@ -1355,6 +1355,18 @@ const parseTimeToSeconds = (timeString) => {
   return 0;
 };
 
+// 把播放時間廣播給同瀏覽器的其他分頁／視窗（編輯頁 /S/:video_id 會跟著捲到對應行）
+const playbackChannel =
+  typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel("mygojuon-playback")
+    : null;
+let lastBroadcastTime = null;
+const broadcastPlayback = (time) => {
+  if (!playbackChannel || time === lastBroadcastTime) return; // 暫停時不重複送
+  lastBroadcastTime = time;
+  playbackChannel.postMessage({ videoId: videoId.value, time });
+};
+
 const updateCurrentLyric = () => {
   if (
     isSwitchingSong.value ||
@@ -1374,6 +1386,7 @@ const updateCurrentLyric = () => {
 
   // 更新當前歌詞索引（加上偏移，補償慢速裝置的延遲）
   const lyricTime = currentTime + (songStore.lyricOffset || 0);
+  broadcastPlayback(lyricTime);
   // 尚未到第一行（例如新歌前奏）：清除高亮，避免殘留上一首的索引
   if (lyricTime < parseTimeToSeconds(lyrics.value[0].timestamp)) {
     currentLyricIndex.value = -1;
@@ -1889,6 +1902,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  playbackChannel?.close();
   if (lyricIntervalId) {
     clearInterval(lyricIntervalId);
     lyricIntervalId = null;
