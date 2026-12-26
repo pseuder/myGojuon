@@ -65,7 +65,20 @@
           :key="song.source_id"
           class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-3"
         >
-          <div class="min-w-0 flex-1 basis-60 break-words">
+          <a
+            class="w-28 shrink-0 md:w-40"
+            :href="`https://www.youtube.com/watch?v=${song.source_id}`"
+            target="_blank"
+            rel="noopener"
+          >
+            <img
+              class="aspect-video w-full rounded bg-gray-200 object-cover"
+              :src="songThumbnailUrl(song)"
+              :alt="`${titleOf(song)} 的影片預覽`"
+              loading="lazy"
+            />
+          </a>
+          <div class="min-w-0 flex-1 basis-40 break-words">
             <!-- 已發布到網站的歌才有編輯頁 -->
             <a
               v-if="isOnSite(song)"
@@ -129,6 +142,7 @@ import { computed, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useApi } from "@/composables/useApi.js";
 import { useAuthStore } from "@/stores/index.js";
+import { songThumbnailUrl } from "@/utils/videoSource.js";
 
 const api = useApi();
 const authStore = useAuthStore();
