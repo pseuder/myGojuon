@@ -94,6 +94,12 @@ const routes = [
     component: () => import("@/views/Backend.vue"),
     meta: { noindex: true },
   },
+  // 歌曲輸入頁：僅管理員使用，沒有入口，直接輸入網址進入
+  {
+    path: "/SongInbox",
+    component: () => import("@/views/SongInbox.vue"),
+    meta: { noindex: true },
+  },
   // 舊網址相容
   { path: "/index.html", redirect: "/" },
   // 404：保留原網址、顯示找不到頁面並標記 noindex，不再轉址回首頁
