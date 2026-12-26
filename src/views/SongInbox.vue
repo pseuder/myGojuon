@@ -18,7 +18,13 @@
           <el-input v-model="form.source" :disabled="!!editing" />
         </el-form-item>
         <el-form-item label="歌名（選填，留空由 Claude 依影片判斷）">
-          <el-input v-model="form.name" />
+          <el-input v-model="form.name">
+            <template #append>
+              <el-button :disabled="!form.name.trim()" @click="searchLyrics">
+                搜尋歌詞
+              </el-button>
+            </template>
+          </el-input>
         </el-form-item>
         <el-form-item
           :label="`歌詞（一行一句，段落空行會自動移除）${lineCount(form.lyrics)} 行`"
@@ -124,6 +130,18 @@ const fetchSongs = async () => {
   } finally {
     isLoading.value = false;
   }
+};
+
+// 用 Google 搜尋「歌手 歌名 歌詞」
+const searchLyrics = () => {
+  const q = [form.artist.trim(), form.name.trim(), "歌詞"]
+    .filter(Boolean)
+    .join(" ");
+  window.open(
+    `https://www.google.com/search?${new URLSearchParams({ q })}`,
+    "_blank",
+    "noopener",
+  );
 };
 
 // 歌手沿用到下一首
