@@ -38,33 +38,27 @@
       </el-form>
 
       <h2 class="text-xl font-bold">清單</h2>
-      <div class="flex flex-wrap items-center gap-2">
-        <el-radio-group v-model="statusFilter">
-          <el-radio-button
-            v-for="(label, status) in STATUS_LABELS"
-            :key="status"
-            :value="status"
-          >
-            {{ label }} {{ countOf(status) }}
-          </el-radio-button>
-        </el-radio-group>
-        <!-- 待補歌詞是自動收集的，數量多，可只看一位歌手（依觀看數排序） -->
-        <el-select
-          v-if="statusFilter === 'collected'"
-          v-model="artistFilter"
-          class="!w-56"
-          placeholder="全部歌手"
-          clearable
-          filterable
+      <el-radio-group v-model="statusFilter">
+        <el-radio-button
+          v-for="(label, status) in STATUS_LABELS"
+          :key="status"
+          :value="status"
         >
-          <el-option
-            v-for="[artist, count] in collectedArtists"
-            :key="artist"
-            :label="`${artist}（${count}）`"
-            :value="artist"
-          />
-        </el-select>
-      </div>
+          {{ label }} {{ countOf(status) }}
+        </el-radio-button>
+      </el-radio-group>
+      <el-tabs v-if="artistTabs.length" v-model="artistTab" class="artist-tabs">
+        <el-tab-pane
+          :label="`全部 ${countOf(statusFilter)}`"
+          :name="ALL_ARTISTS"
+        />
+        <el-tab-pane
+          v-for="[artist, count] in artistTabs"
+          :key="artist"
+          :label="`${artist} ${count}`"
+          :name="artist"
+        />
+      </el-tabs>
       <ul v-loading="isLoading" class="flex min-h-16 flex-col gap-2">
         <li
           v-for="song in shownSongs"
@@ -184,26 +178,34 @@ const KIND_LABELS = {
   cover: "Cover",
 };
 const statusFilter = ref("pending");
-const artistFilter = ref("");
 const countOf = (status) =>
   songs.value.filter((s) => s.status === status).length;
 const formatViews = (views) =>
   views == null ? "" : `${Number(views).toLocaleString()} 次觀看`;
-const collectedArtists = computed(() => {
+
+// 依歌手分頁；選中的歌手在目前狀態下沒有歌時（切換狀態、最後一首處理完）顯示全部
+const ALL_ARTISTS = "__all__";
+const selectedArtist = ref(ALL_ARTISTS);
+const songsOfStatus = computed(() =>
+  songs.value.filter((s) => s.status === statusFilter.value),
+);
+const artistTabs = computed(() => {
   const counts = new Map();
-  for (const s of songs.value)
-    if (s.status === "collected")
-      counts.set(s.artist, (counts.get(s.artist) || 0) + 1);
+  for (const { artist } of songsOfStatus.value)
+    counts.set(artist, (counts.get(artist) || 0) + 1);
   return [...counts];
 });
+const artistTab = computed({
+  get: () =>
+    artistTabs.value.some(([artist]) => artist === selectedArtist.value)
+      ? selectedArtist.value
+      : ALL_ARTISTS,
+  set: (artist) => (selectedArtist.value = artist),
+});
 const shownSongs = computed(() =>
-  songs.value.filter(
-    (s) =>
-      s.status === statusFilter.value &&
-      (s.status !== "collected" ||
-        !artistFilter.value ||
-        s.artist === artistFilter.value),
-  ),
+  artistTab.value === ALL_ARTISTS
+    ? songsOfStatus.value
+    : songsOfStatus.value.filter((s) => s.artist === artistTab.value),
 );
 
 // 後端錯誤一律是 HTTP 200，要看 status
@@ -304,3 +306,31 @@ watch(
   { immediate: true },
 );
 </script>
+
+<style scoped>
+/* 歌手多，分頁自動換行全部顯示，不用左右捲動；底線指示條只支援單行，改用選中項目自己的底線 */
+.artist-tabs :deep(.el-tabs__nav-wrap) {
+  padding: 0;
+}
+.artist-tabs :deep(.el-tabs__nav) {
+  float: none;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  white-space: normal;
+  transform: none !important;
+}
+.artist-tabs :deep(.el-tabs__item) {
+  height: 2.25rem;
+  padding: 0;
+  border-bottom: 2px solid transparent;
+}
+.artist-tabs :deep(.el-tabs__item.is-active) {
+  border-bottom-color: var(--el-color-primary);
+}
+.artist-tabs :deep(.el-tabs__active-bar),
+.artist-tabs :deep(.el-tabs__nav-prev),
+.artist-tabs :deep(.el-tabs__nav-next),
+.artist-tabs :deep(.el-tabs__content) {
+  display: none;
+}
+</style>
