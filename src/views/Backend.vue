@@ -143,6 +143,15 @@
           <el-switch v-model="authorformData.is_public" />
         </el-form-item>
         <el-form-item label="歌曲列表">
+          <div class="mb-2 w-full text-right">
+            <el-button
+              type="primary"
+              :disabled="!authorformData.songs.length"
+              @click="sortSongsByViews"
+            >
+              依觀看次數排序
+            </el-button>
+          </div>
           <div class="table-container">
             <table class="native-table" ref="songTableRef">
               <thead>
@@ -151,6 +160,8 @@
                   <th>顯示順序</th>
                   <th>歌曲名稱</th>
                   <th>影片ID</th>
+                  <th class="whitespace-nowrap">觀看次數</th>
+                  <th class="whitespace-nowrap">發布日期</th>
                   <th>公開</th>
                   <th>標籤</th>
                   <th class="operations">操作</th>
@@ -166,6 +177,12 @@
                   <td>{{ song.display_order }}</td>
                   <td>{{ song.name }}</td>
                   <td>{{ song.source_id }}</td>
+                  <td class="whitespace-nowrap">
+                    {{ formatViews(song.views) }}
+                  </td>
+                  <td class="whitespace-nowrap">
+                    {{ song.publish_date?.slice(0, 10) || "-" }}
+                  </td>
                   <td>{{ song.is_public ? "是" : "否" }}</td>
                   <td>{{ song.tags }}</td>
                   <td class="operations">
@@ -451,6 +468,17 @@ const saveArtistInfoAndSongOrder = () =>
     artist_is_public: authorformData.value.is_public ? 1 : 0,
     new_orders: currentSongOrder(),
   });
+
+const formatViews = (views) =>
+  views == null ? "-" : Number(views).toLocaleString();
+
+// 依觀看次數由高到低排序（無資料者排最後），只改畫面，按「更新」才儲存
+const sortSongsByViews = () => {
+  const viewsOf = (song) => (song.views == null ? -1 : Number(song.views));
+  authorformData.value.songs.sort((a, b) => viewsOf(b) - viewsOf(a));
+  currentSongOrder(); // 重新編號顯示順序
+  ElMessage.info("已依觀看次數排序，按「更新」後儲存");
+};
 
 const updateAuthorInfo = async () => {
   if (!authorformData.value.songs.length) {

@@ -156,6 +156,7 @@
                 >
                 <el-checkbox v-model="autoScroll" style="margin-right: 0">scrolling</el-checkbox>
                 <el-checkbox v-model="formData.is_public" style="margin-right: 0">publish</el-checkbox>
+                <el-checkbox v-model="formData.is_confirm" style="margin-right: 0">已確認</el-checkbox>
               </div>
               <!-- 來源資訊（練習頁有填才顯示） -->
               <el-input
@@ -751,6 +752,7 @@ const formData = ref({
   tags: "",
   is_public: true,
   is_fanchant: false,
+  is_confirm: false,
   original: "",
   converted: "",
   remark: "",
@@ -1978,6 +1980,7 @@ const loadVideoFromApi = async (videoIdParam) => {
       // 還原公開狀態，避免編輯隱藏歌曲後再發布時變成公開
       formData.value.is_public = data.is_public ?? true;
       formData.value.is_fanchant = Boolean(data.is_fanchant);
+      formData.value.is_confirm = Boolean(data.is_confirm);
       originalLyrics.value = data.original || "";
       if (data.converted?.trim()) {
         try {
@@ -2121,6 +2124,7 @@ watch(
     videoUrl,
     thumbnailUrl,
     () => formData.value.is_fanchant,
+    () => formData.value.is_confirm,
     () => formData.value.remark,
     () => SONG_REFS.map(({ field }) => formData.value[field]).join("\n"),
   ],

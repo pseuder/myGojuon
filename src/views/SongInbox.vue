@@ -123,6 +123,12 @@
           >
             {{ song.is_public ? "公開" : "未公開" }}
           </el-tag>
+          <el-tag
+            v-if="typeof song.is_confirm === 'boolean'"
+            :type="song.is_confirm ? 'success' : 'warning'"
+          >
+            {{ song.is_confirm ? "已確認" : "未確認" }}
+          </el-tag>
           <div>
             <el-button size="small" @click="edit(song)">
               {{ song.status === "collected" ? "補歌詞" : "修改" }}
@@ -192,7 +198,7 @@ const KIND_LABELS = {
   cover: "Cover",
 };
 const statusFilter = ref("pending");
-// 篩選選項：各狀態，加上「已處理」中還沒公開的歌
+// 篩選選項：各狀態，加上「已處理」中還沒公開、還沒確認的歌
 const FILTERS = {
   ...Object.fromEntries(
     Object.entries(STATUS_LABELS).map(([status, label]) => [
@@ -203,6 +209,10 @@ const FILTERS = {
   unpublic: {
     label: "已處理未公開",
     match: (s) => s.status === "published" && s.is_public === false,
+  },
+  unconfirmed: {
+    label: "已處理未確認",
+    match: (s) => s.status === "published" && s.is_confirm === false,
   },
 };
 const countOf = (key) => songs.value.filter(FILTERS[key].match).length;
