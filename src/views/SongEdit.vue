@@ -239,10 +239,19 @@
               </div>
 
               <!-- 時間控制區 -->
-              <div class="flex gap-2">
+              <div class="flex flex-wrap gap-2">
+                <el-button-group class="flex shrink-0">
+                  <el-button
+                    v-for="ms in TIME_DIFF_PRESETS"
+                    :key="ms"
+                    class="px-2!"
+                    @click="setTimeDiffMs(ms)"
+                    >{{ ms }}</el-button
+                  >
+                </el-button-group>
                 <el-input
                   v-model="timeDiff"
-                  class="w-full"
+                  class="min-w-24 flex-1"
                   placeholder="輸入時間差"
                 ></el-input>
                 <el-button
@@ -1560,6 +1569,13 @@ const handleBulkGifSize = () => {
 // 時間戳操作
 // ============================================================
 const timeDiff = ref("00:00.50");
+const TIME_DIFF_PRESETS = ["10", "20", "30", "40", "50"];
+
+// 只替換小數部分，保留已輸入的分秒；格式不符時從 00:00 開始
+const setTimeDiffMs = (ms) => {
+  const prefix = timeDiff.value.match(/^\d{2}:\d{2}/)?.[0] ?? "00:00";
+  timeDiff.value = `${prefix}.${ms}`;
+};
 
 const msToTimestamp = (totalMs) => {
   const newMinutes = Math.floor(totalMs / (60 * 100));
