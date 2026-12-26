@@ -40,11 +40,11 @@
       <h2 class="text-xl font-bold">清單</h2>
       <el-radio-group v-model="statusFilter">
         <el-radio-button
-          v-for="(label, status) in STATUS_LABELS"
-          :key="status"
-          :value="status"
+          v-for="(filter, key) in FILTERS"
+          :key="key"
+          :value="key"
         >
-          {{ label }} {{ countOf(status) }}
+          {{ filter.label }} {{ countOf(key) }}
         </el-radio-button>
       </el-radio-group>
       <el-tabs v-if="artistTabs.length" v-model="artistTab" class="artist-tabs">
@@ -192,8 +192,20 @@ const KIND_LABELS = {
   cover: "Cover",
 };
 const statusFilter = ref("pending");
-const countOf = (status) =>
-  songs.value.filter((s) => s.status === status).length;
+// 篩選選項：各狀態，加上「已處理」中還沒公開的歌
+const FILTERS = {
+  ...Object.fromEntries(
+    Object.entries(STATUS_LABELS).map(([status, label]) => [
+      status,
+      { label, match: (s) => s.status === status },
+    ]),
+  ),
+  unpublic: {
+    label: "已處理未公開",
+    match: (s) => s.status === "published" && s.is_public === false,
+  },
+};
+const countOf = (key) => songs.value.filter(FILTERS[key].match).length;
 const formatViews = (views) =>
   views == null ? "" : `${Number(views).toLocaleString()} 次觀看`;
 
@@ -201,7 +213,7 @@ const formatViews = (views) =>
 const ALL_ARTISTS = "__all__";
 const selectedArtist = ref(ALL_ARTISTS);
 const songsOfStatus = computed(() =>
-  songs.value.filter((s) => s.status === statusFilter.value),
+  songs.value.filter(FILTERS[statusFilter.value].match),
 );
 const artistTabs = computed(() => {
   const counts = new Map();
