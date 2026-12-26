@@ -45,7 +45,15 @@
           class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-3"
         >
           <div class="min-w-0 flex-1 basis-60 break-words">
-            <div class="font-bold">{{ titleOf(song) }}</div>
+            <!-- 已發布到網站的歌才有編輯頁 -->
+            <a
+              v-if="isOnSite(song)"
+              class="font-bold text-indigo-700 underline"
+              :href="`/S/${song.source_id}`"
+              target="_blank"
+              >{{ titleOf(song) }}</a
+            >
+            <div v-else class="font-bold">{{ titleOf(song) }}</div>
             <div class="text-sm text-gray-600">
               {{ song.artist }}・{{ lineCount(song.lyrics) }} 行・
               <a
@@ -62,6 +70,12 @@
           </div>
           <el-tag :type="song.status === 'pending' ? 'warning' : 'success'">
             {{ song.status === "pending" ? "待處理" : "已處理" }}
+          </el-tag>
+          <el-tag
+            v-if="isOnSite(song)"
+            :type="song.is_public ? 'success' : 'info'"
+          >
+            {{ song.is_public ? "公開" : "未公開" }}
           </el-tag>
           <div>
             <el-button size="small" @click="edit(song)">修改</el-button>
@@ -110,6 +124,7 @@ const isSaving = ref(false);
 
 const lineCount = (text) => text.split("\n").filter((l) => l.trim()).length;
 const titleOf = (song) => song.name || song.video_title || song.source_id;
+const isOnSite = (song) => typeof song.is_public === "boolean";
 const pendingCount = computed(
   () => songs.value.filter((s) => s.status === "pending").length,
 );
