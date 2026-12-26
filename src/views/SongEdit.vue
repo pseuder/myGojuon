@@ -154,6 +154,8 @@
                   @click="tag = appendTag(tag, item.icon)"
                   >{{ item.icon }}</el-button
                 >
+                <el-checkbox v-model="autoScroll" style="margin-right: 0">scrolling</el-checkbox>
+                <el-checkbox v-model="formData.is_public" style="margin-right: 0">publish</el-checkbox>
               </div>
               <!-- 來源資訊（練習頁有填才顯示） -->
               <el-input
@@ -265,7 +267,7 @@
                 >
               </div>
 
-              <!-- GIF 統一大小 -->
+              <!-- GIF 統一大小（暫時停用）
               <div class="flex items-center gap-2">
                 <span class="shrink-0 text-sm text-gray-600">GIF 高度</span>
                 <el-input-number
@@ -279,10 +281,10 @@
                   >套用全部 GIF</el-button
                 >
               </div>
+              -->
 
-              <!-- 播放控制區 -->
+              <!-- 播放速度（暫時停用）
               <div class="flex w-full items-center gap-2">
-                <el-checkbox v-model="autoScroll">scrolling</el-checkbox>
                 <el-input-number
                   v-model="playbackRate"
                   :precision="1"
@@ -291,8 +293,8 @@
                   :min="0.3"
                   @change="changePlaybackRate(playbackRate)"
                 />
-                <el-checkbox v-model="formData.is_public">publish</el-checkbox>
               </div>
+              -->
 
               <!-- 影片播放器 -->
               <div class="flex h-[10%] flex-col gap-2">
